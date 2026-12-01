@@ -10,9 +10,27 @@ PRD §3 성공 지표와 §6 PF·§9 S25 항목의 실측값. 기기는 Galaxy S
 | 월 스와이프 프레임 (S25-05) | 앱 안 JankStats(`adb logcat -s NotionCalJank`) + Macrobenchmark `MonthSwipeBenchmark`(FrameTimingMetric) | 위와 같음 |
 | 월 전환 조회 (PF-08) | `LargeDataQueryTest`(Robolectric, DB 2개 × 2,000건) | `gradlew :core:data:testDebugUnitTest` |
 | 위젯 메모리 (PF-07·S25-02) | `dumpsys meminfo`, logcat IllegalArgumentException | — |
+| 위젯 즉시 동작 → 다시 그림 (IX) | 액션 콜백 안 시간 로그(`즉시 동작 <이름> 반영: Xms`) | `adb logcat -d -s NotionCalWidget:D \| grep '즉시 동작'` |
+| 오프라인 추가 E2E (PF-02) | adb 스크립트(맥) | `sh scripts/gate/offline_e2e.sh` (노션에 시험 일정 1건을 만들고 지우므로 돌리기 전 사용자 승인) |
 
 - 측정 앱은 `benchmarkRelease`(release와 같은 ID `com.ysdoing.notioncal`, R8 적용, debug 키 서명)이다. 실제 토큰·DB를 등록해 두고 잰다.
 - `leaveApksInstalledAfterRun=true`를 빼면 Gradle이 측정 뒤 앱을 지워 등록한 토큰도 사라진다.
+
+## 결과 (2026-12-01, Baseline Profile 다시 만들기 — v2·Phase 14 코드 포함)
+
+Profile 생성 여정(`Journeys.kt`)이 지금 화면과 어긋나 고쳤다. 예전 월 넘기기가 `By.scrollable`로 찾은 엉뚱한 목록을 밀어 '목록' 보기로 바뀐 채 다음 여정이 '월 그리드가 뜨지 않았습니다'로 멈췄다. 고친 점: 그리드가 3초 안에 안 보이면 '월' 보기 칩을 눌러 되돌림, 월 넘기기는 그리드 줄 높이에서 좌표로 밀기(20단계), 다시 그려진 칸을 잡아 생기는 `StaleObjectException`은 3번까지 다시 찾기.
+
+| 컴파일 | timeToInitialDisplay | timeToFullDisplay | 앞 측정(10월 Profile) 대비 |
+|---|---|---|---|
+| Baseline Profile 없음 | 중앙값 147.9ms | 중앙값 386.7ms (374.7~417.8) | 비슷 |
+| 새 Baseline Profile | 중앙값 145.3ms | **중앙값 250.5ms** (235.4~274.5) | −5ms(−2%), 최댓값 303.5 → 274.5ms |
+
+- 규칙 31,742줄 → 32,989줄(v2 노션 보기·오늘 탭 등 새 코드가 들어감). Profile 효과 35%.
+- 측정 동안 측정 앱 `RUN_ANY_IN_BACKGROUND`를 `ignore`, 끝난 뒤 `appops reset`.
+
+## 위젯 즉시 동작 시간 로그 (IX, 2026-12-01 추가)
+
+즉시 동작 7가지(보기 칸, 숫자 ±, 책 쪽 ±, 해빗 격자, 액션 버튼, 빠른 추가, 되돌리기)가 액션 수신부터 위젯 다시 그림 요청이 끝날 때까지를 `NotionCalWidget` 태그에 `즉시 동작 <이름> 반영: Xms`로 남긴다(`WidgetActionTiming.kt`). 데이터 변경 경로의 '위젯 갱신 완료' 로그(300ms 묶음 대기 포함)와 따로 잰다. 기기 실측은 **미검증**: 노션에 쓰는 동작이라 2주 실사용 중 로그를 모아 p95를 적는다.
 
 ## 결과 (2026-12-01, Phase 13 지표 재측정 — v2 노션 보기·Phase 14 화면 개편 뒤)
 
@@ -24,7 +42,7 @@ PRD §3 성공 지표와 §6 PF·§9 S25 항목의 실측값. 기기는 Galaxy S
 | Baseline Profile 없음 | 중앙값 144.7ms (136.6~164.4) | 중앙값 384.8ms (376.7~405.0) | +42ms |
 | Baseline Profile 적용 | 중앙값 136.3ms (131.9~159.8) | **중앙값 255.6ms** (244.2~303.5) | +9ms (+4%) |
 
-- 목표의 약 4분의 1 그대로다. Profile 효과는 34%다(10월 28%). Profile은 10월에 만든 것이라 v2·Phase 14 코드는 들어 있지 않다. 다시 만들면 더 줄 여지가 있다.
+- 목표의 약 4분의 1 그대로다. Profile 효과는 34%다(10월 28%). Profile은 10월에 만든 것이라 v2·Phase 14 코드는 들어 있지 않았다(같은 날 다시 만듦, 위 절).
 - 첫 시도에서 '측정 전에 이미 실행 중'으로 멈췄다(등록 직후 동기화가 프로세스를 깨움). 측정 동안만 측정 앱의 `RUN_ANY_IN_BACKGROUND`를 `ignore`로 두고 재측정, 끝난 뒤 `appops reset`으로 되돌렸다. Profile 적용 측정은 한 번 'Unable to confirm activity launch completion'(10월과 같은 일시 실패)으로 멈춰 그 테스트만 다시 돌렸다.
 - 참고(debug 앱, `am start -W` 10회): 첫 화면 중앙값 약 250ms, `reportFullyDrawn` 중앙값 약 1.17초. R8·Profile이 없는 빌드라 지표 판단에 쓰지 않는다.
 
@@ -40,7 +58,7 @@ PRD §3 성공 지표와 §6 PF·§9 S25 항목의 실측값. 기기는 Galaxy S
 | 크래시·ANR | 0 | `dumpsys activity exit-info` 최근 기록에 CRASH·ANR 0 ✅(2주 실사용은 앞으로) |
 | StrictMode(PF-03) | 0줄 | 0줄 ✅(삼성 FreecessController 서버 쪽 위반은 OEM 예외로 분류) |
 
-- 미검증: 위젯 즉시 동작(칸 탭·±)에서 다시 그림까지. 등록한 Reading 보기는 갤러리라 ± 버튼이 없고 보기 칸 동작에는 시간 로그가 없다. 레시피로 위젯 완성(2분), 캐시에서 위젯 첫 그림(재부팅 필요), 보기 일치(진단 '노션과 비교'), 오프라인 50건.
+- 미검증: 위젯 즉시 동작(칸 탭·±)에서 다시 그림까지. 등록한 Reading 보기는 갤러리라 ± 버튼이 없고 보기 칸 동작에는 시간 로그가 없었다(같은 날 추가, 위 절). 레시피로 위젯 완성(2분), 캐시에서 위젯 첫 그림(재부팅 필요), 보기 일치(진단 '노션과 비교'), 오프라인 50건. 오프라인 E2E 스크립트는 맥용으로 옮겼고(문법·라벨 대조까지) 기기 실행은 미검증.
 - 관찰: 앱 업데이트(재설치) 뒤 첫 실행은 모든 DB를 전체 조회한다(`clearLastFullSync`, 설계). 개발 중 재설치가 잦으면 매번 15~17초 동기화가 돈다.
 
 ## 결과 (2026-10-16, 디자인 정체성·'달력 + 일정' 위젯 뒤 재측정)
