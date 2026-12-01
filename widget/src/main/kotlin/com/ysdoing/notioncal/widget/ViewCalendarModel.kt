@@ -135,31 +135,41 @@ internal fun todayRowLimit(listHeight: Dp, rowHeight: Dp, total: Int, complete: 
 
 // Glance는 위젯 하나에 뷰를 500개(생성된 view id 000~499)까지만 둔다. 넘으면 그릴 때 'There are too many views'로 위젯이 오류 화면이 된다.
 // 일정이 많은 달력(칸마다 줄 수가 많고 일정이 다 다름)이 그렇게 되지 않도록, 그릴 뷰 수를 어림해 넘칠 듯하면 칸당 줄 수를 줄인다.
-// 실측(변환 시험이 view id 번호를 읽음): 일정 없는 6주 격자는 282개(머리·이동·요일 줄 + 주 틀), 줄 하나마다 1개, 일정 막대 하나 3개, 그 밖의 칸(빈 칸·+N) 하나 1개,
-// 줄 수 1은 일정 없이 330개에 일정 있는 날마다 2~3개. 3줄로 가득 찬 4×5가 498개였다. 아래 상수는 실측보다 조금 넉넉하다(주차 열·프리셋·되돌리기 줄 몫).
+// 실측(변환 시험이 view id 번호를 읽음, Glance 1.2): 누를 수 있는 칸 3개(틀·잔물결 포함), 글자 칸 1개, Box로 감싼 글자 2개, 하루 일정 칩 2개(감싸면 3개),
+// 여러 날 막대 3개, 빈칸·+N 1개, 레인 줄 1개. 주 틀은 [weekBaseViews], 레인은 그리기와 같은 계획([lanePlan])으로 센다.
 internal const val GLANCE_VIEW_LIMIT = 500
 private const val CHROME_VIEWS = 110 // 머리·상태·프리셋·이동 줄·요일 줄(실측 약 70 + 프리셋·되돌리기·상태 줄 몫)
-private const val WEEK_BASE_VIEWS = 37 // 주 틀 + 날짜 숫자 7개 + 칸 누름 영역 7개 + 주차 + 오늘 표시
-private const val SINGLE_LINE_VIEWS = 29 // 줄 수가 1이면 칸마다 '첫 일정 + N' 한 줄(가장 많을 때)
-private const val SEGMENT_VIEWS = 3 // 일정 막대·칩 하나(바깥 + 점 + 글자)
 
-/** 한 주가 만드는 뷰 수의 어림. 작음(점) 단계는 줄을 줄이지 않으니 다루지 않는다. */
+/**
+ * 월간 위젯(통합 탭 포함)의 머리·요일 줄·탭 줄. 실측(Robolectric, 557×918 통합 위젯): 머리·요일 35 + 탭 줄 26 + 바깥 틀 3 = 64.
+ * 보기 위젯의 프리셋·상태 줄이 없으니 [CHROME_VIEWS]보다 작게 잡아야 칸 높이만큼 줄을 쓸 수 있다(WS-02).
+ */
+internal const val MONTH_CHROME_VIEWS = 72
+
+/**
+ * 주 틀(실측): 타일 2 + 세로줄 1 + 날짜 줄 1 + 날짜 숫자 칸마다 1(오늘은 2) + 주차 1 + 누름 영역 줄 1과 칸마다 3(누를 수 있는 칸은 틀·잔물결 포함 3개).
+ * 오늘·주차가 없는 주도 넉넉히 같은 값으로 센다.
+ */
+private fun weekBaseViews(days: Int) = 4 + days + 1 + 1 + 1 + 3 * days
+private const val SINGLE_LINE_VIEWS = 29 // 줄 수가 1이면 칸마다 '첫 일정 + N' 한 줄(가장 많을 때)
+
+/** 한 주가 만드는 뷰 수의 어림. 그리기와 같은 계획([lanePlan])으로 센다. 작음(점) 단계는 줄을 줄이지 않으니 다루지 않는다. */
 internal fun weekViews(weekStart: LocalDate, events: List<CalendarEvent>, metrics: WidgetMetrics): Int =
     if (metrics.lanes == 1) {
-        WEEK_BASE_VIEWS + SINGLE_LINE_VIEWS
+        weekBaseViews(metrics.days) + SINGLE_LINE_VIEWS
     } else {
-        val layout = WeekLayout.layout(weekStart, events, metrics.lanes)
-        WEEK_BASE_VIEWS + (0 until metrics.lanes).sumOf { lane -> 1 + laneSegments(layout, lane).sumOf { if (it.placed != null) SEGMENT_VIEWS else 1 } }
+        val layout = WeekLayout.layout(weekStart, events, metrics.lanes, metrics.days)
+        weekBaseViews(metrics.days) + (0 until usedLanes(layout, metrics.lanes)).sumOf { lane -> lanePlan(layout, lane, metrics.cellWidth).viewIds }
     }
 
 /** 위젯 전체의 뷰 수 어림: 머리·이동 줄 + [weekStarts]의 주. */
-internal fun viewEstimate(weekStarts: List<LocalDate>, events: List<CalendarEvent>, metrics: WidgetMetrics): Int =
-    CHROME_VIEWS + weekStarts.sumOf { weekViews(it, events, metrics) }
+internal fun viewEstimate(weekStarts: List<LocalDate>, events: List<CalendarEvent>, metrics: WidgetMetrics, chrome: Int = CHROME_VIEWS): Int =
+    chrome + weekStarts.sumOf { weekViews(it, events, metrics) }
 
 /** [weekStarts]의 주를 [metrics]대로 그리면 뷰 한도를 넘을 듯할 때, 한도 안에 들어올 때까지(최소 1줄) 칸당 줄 수를 하나씩 줄인 치수. */
-internal fun fitLanes(weekStarts: List<LocalDate>, events: List<CalendarEvent>, metrics: WidgetMetrics): WidgetMetrics {
+internal fun fitLanes(weekStarts: List<LocalDate>, events: List<CalendarEvent>, metrics: WidgetMetrics, chrome: Int = CHROME_VIEWS): WidgetMetrics {
     var fitted = metrics
-    while (fitted.lanes > 1 && fitted.mode != WidgetMode.SMALL && viewEstimate(weekStarts, events, fitted) > GLANCE_VIEW_LIMIT) {
+    while (fitted.lanes > 1 && fitted.mode != WidgetMode.SMALL && viewEstimate(weekStarts, events, fitted, chrome) > GLANCE_VIEW_LIMIT) {
         fitted = fitted.copy(lanes = fitted.lanes - 1)
     }
     return fitted

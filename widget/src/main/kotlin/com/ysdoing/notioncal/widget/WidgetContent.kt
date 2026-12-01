@@ -110,7 +110,7 @@ fun WidgetContent(
     val start = gridStart(state.month, state.weekStart)
     val weeks = (0 until 6).map { start.plusWeeks(it.toLong()) }
     // 크고 일정이 빽빽한 달은 Glance 뷰 한도(500개)를 넘어 위젯이 오류 화면이 된다. 보기 캘린더처럼 넘칠 듯하면 칸당 줄 수를 줄인다.
-    val metrics = fitLanes(weeks, state.events, WidgetMetrics.of(LocalSize.current, state.config, systemFontScale, state.showWeekNumbers))
+    val metrics = fitLanes(weeks, state.events, WidgetMetrics.of(LocalSize.current, state.config, systemFontScale, state.showWeekNumbers), MONTH_CHROME_VIEWS)
     val palette = WidgetPalette.of(state.config.theme, state.config.opacity, context)
     val outer = if (framed) {
         GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(android.R.dimen.system_app_widget_background_radius).background(palette.background)

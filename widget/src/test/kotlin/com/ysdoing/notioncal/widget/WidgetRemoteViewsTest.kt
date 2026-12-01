@@ -108,6 +108,51 @@ class WidgetRemoteViewsTest {
         org.junit.Assert.assertTrue(failures.joinToString(System.lineSeparator()), failures.isEmpty())
     }
 
+    /**
+     * WS-02 실기기 사례(S25 통합 위젯 4×7 = 557×918dp, 글자 140%·촘촘, 기기 글꼴 0.8): 칸 높이로는 6줄이 들어가는데
+     * 뷰 한도 때문에 3줄(2개 + "+N")만 그렸다. 일정 하나·날짜 칸 하나에 드는 view id를 줄여 6줄을 그대로 쓴다.
+     * 하루 최대 8개, 한 달 72개(그 달 실제 분포를 날짜만 본뜬 것).
+     */
+    @Test
+    fun busyTabbedMonthUsesEveryLaneThatFits() = runTest(timeout = 2.minutes) {
+        val counts = mapOf(
+            1 to 1, 2 to 3, 3 to 1, 8 to 1, 9 to 3, 10 to 1, 11 to 1, 12 to 2, 13 to 6, 15 to 3, 16 to 1, 17 to 1, 19 to 1, 20 to 7,
+            21 to 3, 24 to 1, 26 to 1, 27 to 1, 29 to 3, 31 to 8, 32 to 4, 35 to 7,
+        )
+        val first = java.time.LocalDate.of(2026, 11, 1)
+        val events = counts.flatMap { (day, n) ->
+            (1..n).map { WidgetSamples.event("$day-$it", first.plusDays(day - 1L).toString(), title = "일정 제목 $it") }
+        }
+        val config = WidgetConfig(1, fontScale = 140, lineSpacing = com.ysdoing.notioncal.core.data.LineSpacing.COMPACT)
+        val size = DpSize(557.dp, 918.dp)
+        val state = WidgetUiState(java.time.YearMonth.of(2026, 11), java.time.LocalDate.of(2026, 12, 1), DayOfWeek.SUNDAY, events, config)
+        val raw = WidgetMetrics.of(TabbedWidget.contentSize(size, config, 0.8f), config, 0.8f)
+        val weeks = (0 until 6).map { com.ysdoing.notioncal.core.data.calendar.gridStart(state.month, state.weekStart).plusWeeks(it.toLong()) }
+        val fitted = fitLanes(weeks, events, raw, MONTH_CHROME_VIEWS)
+        org.junit.Assert.assertEquals("칸 높이로 들어가는 줄을 뷰 한도 때문에 깎지 않는다", raw.lanes, fitted.lanes)
+        org.junit.Assert.assertEquals(6, fitted.lanes)
+        val ids = glanceIdsUsed(renderView(size) { TabbedWidgetContent(config, 0.8f) { WidgetContent(state, systemFontScale = 0.8f, framed = false) } })
+        val estimate = viewEstimate(weeks, events, fitted, MONTH_CHROME_VIEWS)
+        println("BUSY_TABBED ids=$ids estimate=$estimate lanes=${fitted.lanes}")
+        org.junit.Assert.assertTrue("$ids view ids", ids <= GLANCE_VIEW_ID_BUDGET)
+        org.junit.Assert.assertTrue("어림($estimate)이 실제($ids)보다 작으면 한도를 넘길 수 있다", estimate >= ids)
+    }
+
+    /** 어림은 그리기와 같은 계획을 쓰니 실제보다 작아지면 안 된다(작으면 위젯이 'too many views' 오류 화면이 된다). */
+    @Test
+    fun viewEstimateNeverUndercountsTheMonth() = runTest(timeout = 3.minutes) {
+        for (size in listOf(large, huge, DpSize(358.dp, 640.dp))) {
+            for (events in listOf(WidgetSamples.events, WidgetSamples.dense, saturated)) {
+                val state = WidgetSamples.state(events, WidgetConfig(1, maxPerCell = 6))
+                val weeks = (0 until 6).map { com.ysdoing.notioncal.core.data.calendar.gridStart(state.month, state.weekStart).plusWeeks(it.toLong()) }
+                val metrics = fitLanes(weeks, events, WidgetMetrics.of(size, state.config, 1f), MONTH_CHROME_VIEWS)
+                val ids = glanceIdsUsed(renderView(size, state))
+                val estimate = viewEstimate(weeks, events, metrics, MONTH_CHROME_VIEWS)
+                org.junit.Assert.assertTrue("$size ${events.size}개: 어림 $estimate < 실제 $ids", estimate >= ids)
+            }
+        }
+    }
+
     @Test
     fun screenshotMaterialYou() = runTest {
         renderView(large, WidgetSamples.state(config = WidgetConfig(1, theme = WidgetTheme.MATERIAL_YOU)))

@@ -9,7 +9,7 @@ import com.ysdoing.notioncal.core.data.calendar.PlacedEvent
 import com.ysdoing.notioncal.core.data.calendar.WeekLayoutResult
 import kotlin.math.floor
 
-/** WS-03 크기 단계: 작음(점만) / 중간(제목 1줄 + N) / 큼(제목 여러 줄). */
+/** WS-03 크기 단계: 작음(점만) / 중간·큼(칸 높이만큼 제목, 넘치면 +N). 중간은 머리줄이 낮다. */
 enum class WidgetMode { SMALL, MEDIUM, LARGE }
 
 fun widgetMode(size: DpSize): WidgetMode = when {
@@ -153,11 +153,8 @@ data class WidgetMetrics(
             // 줄 간격 설정은 글자 높이 위에 더하는 여백으로 쓴다(촘촘하게 해도 글자는 잘리지 않음).
             val lane = lineHeight(chipFont) + (chipFont * textScale * (spacing - 1.15f)).dp + 1.dp
             val fit = floor((weekHeight - dateLabel) / lane).toInt().coerceIn(1, MAX_LANES)
-            val lanes = when {
-                mode == WidgetMode.MEDIUM -> minOf(fit, 2)
-                config.maxPerCell > 0 -> minOf(fit, config.maxPerCell)
-                else -> fit
-            }
+            // WS-02: 칸 높이에 들어가는 만큼 쓰고, 칸당 일정 줄 수를 정했으면 그 수를 넘지 않는다(크기 단계와 무관).
+            val lanes = if (config.maxPerCell > 0) minOf(fit, config.maxPerCell) else fit
             return WidgetMetrics(
                 mode = mode,
                 headerHeight = header,
@@ -211,4 +208,110 @@ fun laneSegments(result: WeekLayoutResult, lane: Int): List<LaneSegment> {
         }
     }
     return segments
+}
+
+/** 레인 한 줄에서 실제로 그릴 것들. 그리기([WeekContent])와 뷰 수 어림([weekViews])이 같은 계획을 쓴다. */
+data class LanePlan(
+    /** 레인 Row의 시작 여백(주차 열 폭 제외). 첫 항목이 펼친 칩이면 점 앞 여백 2dp가 여기로 온다. */
+    val startPadding: Dp,
+    val items: List<LaneItem>,
+) {
+    /** Glance가 이 줄(Row 포함)에 쓰는 view id 수. */
+    val viewIds: Int get() = 1 + items.sumOf { it.viewIds }
+}
+
+/**
+ * 레인 Row의 직접 자식. [viewIds]는 Glance 1.2가 쓰는 view id 수(Robolectric 실측), [children]은 Row 자식 수(Glance Row는 10개까지만 그린다).
+ * 너비는 그대로 그린다(펼친 칩의 점 앞 여백은 앞 항목 너비에 이미 더해 있다).
+ */
+sealed interface LaneItem {
+    val width: Dp
+    val viewIds: Int
+    val children: Int
+
+    data class Gap(override val width: Dp) : LaneItem {
+        override val viewIds get() = 1
+        override val children get() = 1
+    }
+
+    data class More(val count: Int, override val width: Dp) : LaneItem {
+        override val viewIds get() = 1
+        override val children get() = 1
+    }
+
+    /** 여러 날 막대(바깥 여백 Box + 색 Box + 글자). */
+    data class Bar(val placed: PlacedEvent, override val width: Dp) : LaneItem {
+        override val viewIds get() = 3
+        override val children get() = 1
+    }
+
+    /**
+     * 하루 일정. [flat]이면 감싸는 Row 없이 점과 글자를 레인 Row에 바로 둔다(view id 2개, 감싸면 3개).
+     * 펼친 칩의 [width]는 점 앞 여백 2dp를 뺀 값이다(그 여백은 앞 항목이나 줄 시작 여백이 맡는다).
+     */
+    data class Chip(val placed: PlacedEvent, override val width: Dp, val flat: Boolean) : LaneItem {
+        override val viewIds get() = if (flat) 2 else 3
+        override val children get() = if (flat) 2 else 1
+    }
+
+    companion object {
+        /** 펼친 칩의 점 앞 여백(감싼 칩의 Row 시작 여백과 같다). */
+        val CHIP_LEAD = 2.dp
+        const val MAX_ROW_CHILDREN = 10
+    }
+}
+
+/** 그려야 하는 레인 수: 일정이나 +N이 있는 가장 아래 줄까지. 그 아래 빈 줄은 Row를 만들지 않는다(view id 절약). */
+fun usedLanes(result: WeekLayoutResult, lanes: Int): Int =
+    maxOf(result.placed.maxOfOrNull { it.lane + 1 } ?: 0, result.overflowLane.maxOrNull()?.plus(1) ?: 0).coerceAtMost(lanes)
+
+/**
+ * WS-02: Glance 위젯 하나는 view id 500개까지라 일정 하나에 드는 수를 줄여야 칸 높이만큼 줄을 쓸 수 있다.
+ * - 줄 끝의 빈칸은 그리지 않는다.
+ * - 하루 일정은 감싸는 Row 없이 점·글자를 바로 둔다(3 → 2). 줄 자식이 10개를 넘으면 뒤쪽 칩부터 다시 감싼다.
+ *   막대 바로 뒤의 칩과 강조 칩은 감싼다(점 앞 여백을 막대 폭에 더하면 막대가 옆 칸으로 넘친다, 강조 칸은 글자 폭에 맞춘 칸이다).
+ */
+fun lanePlan(result: WeekLayoutResult, lane: Int, cellWidth: Dp): LanePlan {
+    val segments = laneSegments(result, lane).dropLastWhile { it.placed == null && it.hiddenCount == 0 }
+    val flat = BooleanArray(segments.size) { i ->
+        val placed = segments[i].placed ?: return@BooleanArray false
+        !placed.event.isMultiDay && !placed.event.showsEmphasis && segments.getOrNull(i - 1)?.placed?.event?.isMultiDay != true
+    }
+    var children = segments.indices.sumOf { if (flat[it]) 2 else 1 }
+    var i = segments.lastIndex
+    while (children > LaneItem.MAX_ROW_CHILDREN && i >= 0) {
+        if (flat[i]) {
+            flat[i] = false
+            children--
+        }
+        i--
+    }
+    var startPadding = 0.dp
+    val items = mutableListOf<LaneItem>()
+    segments.forEachIndexed { index, segment ->
+        val width = cellWidth * segment.span
+        val placed = segment.placed
+        if (flat[index]) {
+            if (items.isEmpty()) {
+                startPadding += LaneItem.CHIP_LEAD
+            } else {
+                items[items.lastIndex] = items.last().widened(LaneItem.CHIP_LEAD)
+            }
+        }
+        items += when {
+            placed == null && segment.hiddenCount > 0 -> LaneItem.More(segment.hiddenCount, width)
+            placed == null -> LaneItem.Gap(width)
+            placed.event.isMultiDay -> LaneItem.Bar(placed, width)
+            flat[index] -> LaneItem.Chip(placed, width - LaneItem.CHIP_LEAD, flat = true)
+            else -> LaneItem.Chip(placed, width, flat = false)
+        }
+    }
+    return LanePlan(startPadding, items)
+}
+
+private fun LaneItem.widened(by: Dp): LaneItem = when (this) {
+    is LaneItem.Gap -> copy(width = width + by)
+    is LaneItem.More -> copy(width = width + by)
+    is LaneItem.Bar -> copy(width = width + by)
+    is LaneItem.Chip -> copy(width = width + by)
 }

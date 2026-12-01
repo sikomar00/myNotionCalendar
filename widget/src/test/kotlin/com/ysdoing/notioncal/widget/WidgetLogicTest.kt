@@ -60,7 +60,18 @@ class WidgetLogicTest {
         val auto = WidgetMetrics.of(large, WidgetConfig(1), systemFontScale = 1f)
         assertTrue(auto.lanes in 1..WidgetMetrics.MAX_LANES)
         assertEquals(2, WidgetMetrics.of(large, WidgetConfig(1, maxPerCell = 2), 1f).lanes)
-        assertTrue(WidgetMetrics.of(DpSize(280.dp, 299.dp), WidgetConfig(1), 1f).lanes <= 2) // 중간: 제목 1줄 + N
+        // WS-02: 중간 단계도 높이만큼 줄을 쓴다(예전에는 2줄로 고정돼 여백이 남아도 +N). 칸당 일정 줄 수 설정도 따른다.
+        val tallMedium = DpSize(280.dp, 640.dp)
+        assertEquals(WidgetMode.MEDIUM, WidgetMetrics.of(tallMedium, WidgetConfig(1), 1f).mode)
+        assertTrue(WidgetMetrics.of(tallMedium, WidgetConfig(1), 1f).lanes > 2)
+        assertEquals(3, WidgetMetrics.of(tallMedium, WidgetConfig(1, maxPerCell = 3), 1f).lanes)
+        // 높이에 들어가는 줄보다 큰 설정은 높이에 맞춘다.
+        assertEquals(auto.lanes, WidgetMetrics.of(large, WidgetConfig(1, maxPerCell = WidgetMetrics.MAX_LANES), 1f).lanes)
+        // 줄 수 × 줄 높이 + 날짜 줄은 주 한 줄 높이를 넘지 않는다(잘림 없음).
+        for (size in listOf(large, tallMedium, DpSize(280.dp, 299.dp))) {
+            val m = WidgetMetrics.of(size, WidgetConfig(1), 1f)
+            assertTrue("$size", m.dateLabelHeight.value + m.laneHeight.value * m.lanes <= m.weekHeight.value + 0.01f)
+        }
         // 글자를 키우거나 줄 간격을 넓히면 줄 수가 줄어든다(잘림 대신 +N).
         val big = WidgetMetrics.of(large, WidgetConfig(1, fontScale = 150, lineSpacing = LineSpacing.WIDE), 1.3f)
         assertTrue(big.lanes <= auto.lanes)

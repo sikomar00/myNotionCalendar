@@ -113,10 +113,15 @@ private fun WeekContent(
             SingleLineRow(weekStart, state.events, metrics, palette)
         } else {
             val layout = WeekLayout.layout(weekStart, state.events, metrics.lanes, metrics.days)
-            repeat(metrics.lanes) { lane ->
+            // 일정이 있는 줄까지만 Row를 만든다(빈 줄도 view id를 쓴다. WS-02 칸 높이만큼 줄을 쓰려면 아껴야 한다).
+            repeat(usedLanes(layout, metrics.lanes)) { lane ->
+                val plan = lanePlan(layout, lane, metrics.cellWidth)
                 // 주차 열만큼 들여쓴다(Spacer를 두면 줄마다 View가 늘어 빽빽한 큰 위젯이 Glance View 개수 한도를 넘는다).
-                Row(modifier = GlanceModifier.fillMaxWidth().height(metrics.laneHeight).padding(start = metrics.weekNumberWidth)) {
-                    laneSegments(layout, lane).forEach { segment -> Segment(segment, metrics, palette) }
+                Row(
+                    modifier = GlanceModifier.fillMaxWidth().height(metrics.laneHeight).padding(start = metrics.weekNumberWidth + plan.startPadding),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    plan.items.forEach { item -> LaneItemView(item, metrics, palette) }
                 }
             }
         }
@@ -159,33 +164,35 @@ private fun WeekNumber(weekFirstDay: LocalDate, weekStart: DayOfWeek, metrics: W
 
 @Composable
 private fun DateLabel(date: LocalDate, inMonth: Boolean, isToday: Boolean, isHoliday: Boolean, metrics: WidgetMetrics, palette: WidgetPalette) {
-    Box(
-        modifier = GlanceModifier.width(metrics.cellWidth).height(metrics.dateLabelHeight),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        val text = date.dayOfMonth.toString()
-        // MV-01·EX-02: 공휴일은 일요일과 같은 빨강(이름은 칸 설명으로 읽는다).
-        val color = when {
-            !inMonth -> palette.outside
-            isHoliday -> palette.holiday
-            else -> palette.dayColor(date.dayOfWeek)
-        }
-        if (isToday) {
-            Box(
+    val text = date.dayOfMonth.toString()
+    // MV-01·EX-02: 공휴일은 일요일과 같은 빨강(이름은 칸 설명으로 읽는다).
+    val color = when {
+        !inMonth -> palette.outside
+        isHoliday -> palette.holiday
+        else -> palette.dayColor(date.dayOfWeek)
+    }
+    if (isToday) {
+        Box(
+            modifier = GlanceModifier.width(metrics.cellWidth).height(metrics.dateLabelHeight),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            // 칠한 네모는 글자 칸 자체에 칠한다(감싸는 Box를 두면 view id가 하나 더 든다).
+            Text(
+                text,
                 modifier = GlanceModifier
                     .padding(horizontal = if (metrics.mode == WidgetMode.SMALL) 0.dp else 4.dp)
                     .background(palette.todayBackground)
                     .cornerRadius(WidgetShape.TODAY),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text,
-                    style = TextStyle(color = palette.todayText, fontSize = metrics.dateFontSp.sp, fontWeight = FontWeight.Bold),
-                )
-            }
-        } else {
-            Text(text, style = TextStyle(color = color, fontSize = metrics.dateFontSp.sp))
+                style = TextStyle(color = palette.todayText, fontSize = metrics.dateFontSp.sp, fontWeight = FontWeight.Bold),
+            )
         }
+    } else {
+        // 날짜 숫자는 글자 칸 하나로 그린다(Box로 감싸면 칸마다 view id가 하나 더 든다. WS-02).
+        Text(
+            text,
+            modifier = GlanceModifier.width(metrics.cellWidth).height(metrics.dateLabelHeight),
+            style = TextStyle(color = color, fontSize = metrics.dateFontSp.sp, textAlign = TextAlign.Center),
+        )
     }
 }
 
@@ -280,53 +287,60 @@ internal fun GlanceModifier.emphasisBox(event: CalendarEvent): GlanceModifier =
     }
 
 @Composable
-private fun Segment(segment: LaneSegment, metrics: WidgetMetrics, palette: WidgetPalette) {
-    val width = metrics.cellWidth * segment.span
-    val placed = segment.placed
-    when {
-        placed != null -> {
+private fun LaneItemView(item: LaneItem, metrics: WidgetMetrics, palette: WidgetPalette) {
+    when (item) {
+        is LaneItem.Gap -> Spacer(GlanceModifier.width(item.width))
+        is LaneItem.More -> Text(
+            text = LocalContext.current.getString(R.string.widget_more, item.count),
+            modifier = GlanceModifier.width(item.width).padding(start = 3.dp).semantics { testTag = "more" },
+            style = TextStyle(color = palette.subtle, fontSize = metrics.chipFontSp.sp),
+            maxLines = 1,
+        )
+        is LaneItem.Bar -> {
+            val placed = item.placed
             val event = placed.event
             val color = Color(NotionColors.argb(event.colorHex))
             // 완료 막대는 주 타일 위에서 흐린 글자(흑연)가 4.5:1에 못 미치는 색이 있어(라이트 최저 4.1:1) 본문색을 쓴다. 취소선이 완료를 알린다.
-            val style = chipStyle(event, metrics, palette).let { if (event.isMultiDay && event.done && !event.showsEmphasis) it.copy(color = palette.text) else it }
-            val label = chipLabel(event, placed.continuesBefore)
-            if (event.isMultiDay) {
+            val style = chipStyle(event, metrics, palette).let { if (event.done && !event.showsEmphasis) it.copy(color = palette.text) else it }
+            Box(
+                modifier = GlanceModifier.width(item.width).height(metrics.laneHeight).padding(horizontal = 1.dp, vertical = 0.5.dp),
+            ) {
                 Box(
-                    modifier = GlanceModifier.width(width).height(metrics.laneHeight).padding(horizontal = 1.dp, vertical = 0.5.dp),
+                    modifier = GlanceModifier
+                        .fillMaxSize()
+                        // 완료 막대는 더 옅게: 흐린 글자(흑연)가 노션 20색 모두에서 라이트 4.6:1·다크 5.5:1 이상(12%는 라이트 4.2:1).
+                        .background(ColorProvider(if (event.showsEmphasis) color else color.copy(alpha = if (event.done) 0.06f else 0.28f)))
+                        .cornerRadius(3.dp)
+                        .padding(horizontal = 3.dp)
+                        .semantics { testTag = "chip" },
+                    contentAlignment = Alignment.CenterStart,
                 ) {
-                    Box(
-                        modifier = GlanceModifier
-                            .fillMaxSize()
-                            // 완료 막대는 더 옅게: 흐린 글자(흑연)가 노션 20색 모두에서 라이트 4.6:1·다크 5.5:1 이상(12%는 라이트 4.2:1).
-                            .background(ColorProvider(if (event.showsEmphasis) color else color.copy(alpha = if (event.done) 0.06f else 0.28f)))
-                            .cornerRadius(3.dp)
-                            .padding(horizontal = 3.dp)
-                            .semantics { testTag = "chip" },
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        Text(label, style = style, maxLines = 1)
-                    }
+                    Text(chipLabel(event, placed.continuesBefore), style = style, maxLines = 1)
                 }
+            }
+        }
+        is LaneItem.Chip -> {
+            val event = item.placed.event
+            val color = ColorProvider(Color(NotionColors.argb(event.colorHex)))
+            val style = chipStyle(event, metrics, palette)
+            val label = chipLabel(event, item.placed.continuesBefore)
+            if (item.flat) {
+                // 점 앞 여백(2dp)은 앞 항목·줄 시작 여백이 맡는다([lanePlan]).
+                Box(GlanceModifier.size(4.dp).cornerRadius(2.dp).background(color)) {}
+                Text(label, modifier = GlanceModifier.width(item.width - 4.dp).padding(start = 2.dp).semantics { testTag = "chip" }, style = style, maxLines = 1)
             } else {
                 Row(
-                    modifier = GlanceModifier.width(width).height(metrics.laneHeight).padding(start = 2.dp).semantics { testTag = "chip" },
+                    modifier = GlanceModifier.width(item.width).height(metrics.laneHeight).padding(start = 2.dp).semantics { testTag = "chip" },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (event.showsEmphasis) {
                         Text(label, modifier = GlanceModifier.emphasisBox(event).semantics { testTag = "emphasized" }, style = style, maxLines = 1)
                     } else {
-                        Box(GlanceModifier.size(4.dp).cornerRadius(2.dp).background(ColorProvider(color))) {}
+                        Box(GlanceModifier.size(4.dp).cornerRadius(2.dp).background(color)) {}
                         Text(label, modifier = GlanceModifier.padding(start = 2.dp), style = style, maxLines = 1)
                     }
                 }
             }
         }
-        segment.hiddenCount > 0 -> Text(
-            text = LocalContext.current.getString(R.string.widget_more, segment.hiddenCount),
-            modifier = GlanceModifier.width(width).padding(start = 3.dp).semantics { testTag = "more" },
-            style = TextStyle(color = palette.subtle, fontSize = metrics.chipFontSp.sp),
-            maxLines = 1,
-        )
-        else -> Spacer(GlanceModifier.width(width))
     }
 }
