@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
     private var openDate by mutableStateOf<LocalDate?>(null)
 
     /** 습관·가계부 위젯에서 열었으면 그 탭(AppIntents.EXTRA_TAB). */
-    private var openTab by mutableStateOf<HomeTab?>(null)
+    private var openTab by mutableStateOf<HomeTarget?>(null)
 
     /** 가계부 위젯에서 누른 항목 있는 날(AppIntents.EXTRA_LEDGER_DATE). 💰 탭이 그 날을 고르면 비운다. */
     private var openLedgerDate by mutableStateOf<LocalDate?>(null)
@@ -138,8 +138,8 @@ class MainActivity : ComponentActivity() {
         if (intent?.action != Intent.ACTION_VIEW) return
         when (val link = DeepLinks.parse(intent.dataString)) {
             DeepLink.Today -> openDate = LocalDate.now(APP_ZONE)
-            DeepLink.Habit -> openTab = HomeTab.HABIT
-            DeepLink.Ledger -> openTab = HomeTab.LEDGER
+            DeepLink.Habit -> openTab = HomeTarget.HABIT
+            DeepLink.Ledger -> openTab = HomeTarget.LEDGER
             is DeepLink.Date -> openDate = link.date
             DeepLink.Dday -> openDday = true
             is DeepLink.View -> openView = link.viewId
@@ -147,9 +147,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun tabFrom(intent: Intent?): HomeTab? = when (intent?.getStringExtra(AppIntents.EXTRA_TAB)) {
-        AppIntents.TAB_HABIT -> HomeTab.HABIT
-        AppIntents.TAB_LEDGER -> HomeTab.LEDGER
+    private fun tabFrom(intent: Intent?): HomeTarget? = when (intent?.getStringExtra(AppIntents.EXTRA_TAB)) {
+        AppIntents.TAB_HABIT -> HomeTarget.HABIT
+        AppIntents.TAB_LEDGER -> HomeTarget.LEDGER
         else -> null
     }
 

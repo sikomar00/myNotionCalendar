@@ -1,6 +1,5 @@
 package com.ysdoing.notioncal.feature.month
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.runtime.getValue
@@ -16,25 +15,16 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
@@ -54,7 +44,6 @@ import com.ysdoing.notioncal.core.data.calendar.CalendarZoom
 import com.ysdoing.notioncal.core.data.calendar.EventFilter
 import com.ysdoing.notioncal.feature.quicksheet.QuickSheetStart
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -65,15 +54,19 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import com.ysdoing.notioncal.core.designsystem.UndoSnackbarHost
 import com.ysdoing.notioncal.core.designsystem.rememberUndoState
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.sp
+import com.ysdoing.notioncal.core.designsystem.WeatherBadge
+import com.ysdoing.notioncal.core.designsystem.WeatherCredit
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 
 private const val PAGE_COUNT = 2400
 private const val CENTER_PAGE = PAGE_COUNT / 2
@@ -108,24 +101,20 @@ internal val SheetSaver = Saver<QuickSheetStart?, String>(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MonthRoute(
-    onOpenSettings: () -> Unit,
-    /** ST-04 인증 오류 배너가 여는 설정(연결 카테고리). 기본은 [onOpenSettings]와 같다. */
-    onOpenConnectionSettings: () -> Unit = onOpenSettings,
-    /** ST-04 공유 안 됨 배너가 여는 설정(데이터베이스 카테고리). 기본은 [onOpenSettings]와 같다. */
-    onOpenDatabaseSettings: () -> Unit = onOpenSettings,
     openDate: LocalDate? = null,
     /** MV-10 검색 화면 열기. */
     onOpenSearch: () -> Unit = {},
-    /** NS-09 매핑을 다시 고르는 화면 열기(databaseId, dataSourceId). */
-    onReconnect: (String, String) -> Unit = { _, _ -> },
     onOpenDateHandled: () -> Unit = {},
-    /** 상태줄 아래 추가 안내(앱이 절전 안내 카드를 넣는다, S25-03). */
-    topBanner: @Composable () -> Unit = {},
+    /** AX-07 + 버튼 메뉴의 '일정': 보고 있는 날에 새 일정 시트를 연다. 연 뒤 [onAddHandled]. */
+    addRequested: Boolean = false,
+    onAddHandled: () -> Unit = {},
+    /** AX-04 위쪽 상태 줄(앱이 넣는다). 인자는 줄 오른쪽 끝에 붙일 오늘 날씨. */
+    statusLine: @Composable (trailing: @Composable RowScope.() -> Unit) -> Unit = {},
     viewModel: MonthViewModel = hiltViewModel(),
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val header by viewModel.header.collectAsStateWithLifecycle()
+    val syncing by viewModel.syncing.collectAsStateWithLifecycle()
     val weather by viewModel.weather.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.onResume()
@@ -152,19 +141,7 @@ fun MonthRoute(
     val trashedText = stringResource(R.string.month_trashed)
     val movedText = stringResource(R.string.month_moved)
     val haptic = LocalHapticFeedback.current
-    // AX-10: 내용을 아래로 밀면 + 버튼을 숨기고 위로 밀면 다시 보인다(목록 오른쪽 시각·마지막 주 칸을 가리지 않게).
-    var fabVisible by remember { mutableStateOf(true) }
-    val fabScroll = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < -FAB_SCROLL_SLOP) fabVisible = false else if (available.y > FAB_SCROLL_SLOP) fabVisible = true
-                return Offset.Zero
-            }
-        }
-    }
     var picking by rememberSaveable { mutableStateOf(false) }
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val scope = rememberCoroutineScope()
     // MV-08: 제스처 중에는 화면 상태만 바꾸고, 손을 떼면 저장한다.
     val savedZoom = settings?.zoomPercent ?: CalendarZoom.DEFAULT
     var zoomPercent by remember(savedZoom) { mutableFloatStateOf(savedZoom.toFloat()) }
@@ -177,111 +154,77 @@ fun MonthRoute(
         sheet = QuickSheetStart.Day(date)
         onOpenDateHandled()
     }
+    LaunchedEffect(addRequested) {
+        if (addRequested) {
+            sheet = QuickSheetStart.Add(focus)
+            onAddHandled()
+        }
+    }
 
-    // 열린 서랍은 뒤로 가기로 닫는다. ModalDrawerSheet를 drawerState 없이 써서 시스템 뒤로 가기가 서랍을 지나쳐 앱을 닫았다.
-    BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
-    // ☰로만 열고(스와이프로 열면 월 넘김 가로 페이저와 겹친다), 열려 있을 때만 밀어서 닫을 수 있다.
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        gesturesEnabled = drawerState.isOpen,
-        drawerContent = {
-            MonthDrawerContent(
-                view = view,
-                filterActive = filter.isActive,
-                onSelectView = { selected ->
-                    viewModel.setView(selected)
-                    scope.launch { drawerState.close() }
-                },
-                onFilter = {
-                    filtering = true
-                    scope.launch { drawerState.close() }
-                },
-                onSettings = {
-                    scope.launch { drawerState.close() }
-                    onOpenSettings()
-                },
-            )
-        },
-    ) {
-        Scaffold(
-            topBar = {
+    Scaffold(
+        topBar = {
+            Column {
                 MonthTopBar(
                     title = title(view, focus, shownStart),
                     pickable = view == CalendarView.MONTH,
                     filterActive = filter.isActive,
                     today = today,
-                    onMenu = { scope.launch { drawerState.open() } },
                     onPickMonth = { picking = true },
+                    onFilter = { filtering = true },
                     onSearch = onOpenSearch,
                     onToday = { jumpTo(today) },
                 )
-            },
-            snackbarHost = { UndoSnackbarHost(undo) },
-            floatingActionButton = {
-                AnimatedVisibility(fabVisible, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
-                FloatingActionButton(
-                    onClick = { sheet = QuickSheetStart.Add(focus) },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ) {
-                    Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.month_add_event))
-                }
-                }
-            },
-        ) { padding ->
-            Column(Modifier.padding(padding).fillMaxSize()) {
-                SyncStatusLine(header, weather, today)
-                // AX-08: 배너가 생기고 사라질 때 달력이 툭 밀리지 않게 높이를 부드럽게 바꾼다.
-                Column(Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())) {
-                    Banner(header, BannerActions(onOpenSettings, onOpenConnectionSettings, onOpenDatabaseSettings))
-                    WriteIssuesBanner(header, onAcknowledge = viewModel::acknowledgeConflicts)
-                    SchemaBanner(header.schemaAlerts, onReconnect = onReconnect, onAcknowledge = viewModel::acknowledgeSchema)
-                    topBanner()
-                }
-                PullToRefreshBox(
-                    isRefreshing = header.syncing,
-                    onRefresh = viewModel::refresh,
-                    modifier = Modifier.weight(1f).nestedScroll(fabScroll).pinchToZoom(
-                        onZoom = { factor -> zoomPercent = CalendarZoom.clamp(zoomPercent * factor) },
-                        onEnd = { viewModel.saveZoom(zoomPercent) },
-                    ),
-                ) {
-                    val openDay = { date: LocalDate -> sheet = QuickSheetStart.Day(date) }
-                    val openEvent = { event: CalendarEvent -> sheet = QuickSheetStart.Edit(event.pageId) }
-                    // AX-08: 보기(월·주·3일·목록)를 바꾸면 겹쳐 바뀐다. 보기마다 스크롤·페이지 상태는 따로다.
-                    val motion = MaterialTheme.motionScheme
-                    AnimatedContent(
-                        targetState = view,
-                        transitionSpec = { fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
-                        label = "calendarView",
-                    ) { view ->
-                    when (view) {
-                        CalendarView.MONTH -> MonthPager(
-                            initialFocus = focus, focus = focus, jump = jump, today = today, weekStart = weekStart,
-                            viewModel = viewModel, ready = settings != null, zoom = zoom, showWeekNumbers = settings?.showWeekNumbers ?: false,
-                            onFocusChange = { focus = it }, onDayClick = openDay,
-                            onMove = { event, days ->
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm) // UX-14
-                                viewModel.move(event, days)
-                                undo.show(movedText) { viewModel.restoreDate(event) }
-                            },
-                        )
-                        CalendarView.WEEK, CalendarView.THREE_DAY -> key(view) {
-                            PeriodPager(
-                                view = view, initialFocus = focus, focus = focus, jump = jump, today = today, weekStart = weekStart,
-                                viewModel = viewModel, zoom = zoom,
-                                onFocusChange = { focus = it }, onShownChange = { shownStart = it },
-                                onDayClick = openDay, onEventClick = openEvent,
-                            )
-                        }
-                        CalendarView.AGENDA -> AgendaView(
-                            initialFocus = focus, jump = jump, today = today, events = viewModel::eventsBetween, holidays = viewModel::holidaysBetween,
-                            weather = weather,
-                            onDayClick = openDay, onEventClick = openEvent, onFocusChange = { focus = it }, textScale = zoom,
-                            bottomPadding = FAB_CLEARANCE,
+                CalendarViewSwitcher(view, onSelect = viewModel::setView)
+                statusLine { TodayWeather(weather, today) }
+            }
+        },
+        // 되돌리기 스낵바는 탭 공용 + 버튼 위에 띄운다(가리지 않게).
+        snackbarHost = { UndoSnackbarHost(undo, Modifier.padding(bottom = FAB_CLEARANCE)) },
+    ) { padding ->
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            PullToRefreshBox(
+                isRefreshing = syncing,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier.weight(1f).pinchToZoom(
+                    onZoom = { factor -> zoomPercent = CalendarZoom.clamp(zoomPercent * factor) },
+                    onEnd = { viewModel.saveZoom(zoomPercent) },
+                ),
+            ) {
+                val openDay = { date: LocalDate -> sheet = QuickSheetStart.Day(date) }
+                val openEvent = { event: CalendarEvent -> sheet = QuickSheetStart.Edit(event.pageId) }
+                // AX-08: 보기(월·주·3일·목록)를 바꾸면 겹쳐 바뀐다. 보기마다 스크롤·페이지 상태는 따로다.
+                val motion = MaterialTheme.motionScheme
+                AnimatedContent(
+                    targetState = view,
+                    transitionSpec = { fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
+                    label = "calendarView",
+                ) { view ->
+                when (view) {
+                    CalendarView.MONTH -> MonthPager(
+                        initialFocus = focus, focus = focus, jump = jump, today = today, weekStart = weekStart,
+                        viewModel = viewModel, ready = settings != null, zoom = zoom, showWeekNumbers = settings?.showWeekNumbers ?: false,
+                        onFocusChange = { focus = it }, onDayClick = openDay,
+                        onMove = { event, days ->
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm) // UX-14
+                            viewModel.move(event, days)
+                            undo.show(movedText) { viewModel.restoreDate(event) }
+                        },
+                    )
+                    CalendarView.WEEK, CalendarView.THREE_DAY -> key(view) {
+                        PeriodPager(
+                            view = view, initialFocus = focus, focus = focus, jump = jump, today = today, weekStart = weekStart,
+                            viewModel = viewModel, zoom = zoom,
+                            onFocusChange = { focus = it }, onShownChange = { shownStart = it },
+                            onDayClick = openDay, onEventClick = openEvent,
                         )
                     }
-                    }
+                    CalendarView.AGENDA -> AgendaView(
+                        initialFocus = focus, jump = jump, today = today, events = viewModel::eventsBetween, holidays = viewModel::holidaysBetween,
+                        weather = weather,
+                        onDayClick = openDay, onEventClick = openEvent, onFocusChange = { focus = it }, textScale = zoom,
+                        bottomPadding = FAB_CLEARANCE,
+                    )
+                }
                 }
             }
         }
@@ -307,17 +250,28 @@ fun MonthRoute(
     }
 }
 
-/** UX-16: 스낵바로 되돌릴 일 하나(같은 문구도 새 요청이면 다시 띄우도록 값 비교를 하지 않는 클래스). */
+/** WX-03 머리: 상태 줄 오른쪽 끝의 오늘 날씨(아이콘·최고·최저)와 WX-05 출처 링크. 날씨를 끄면 비어 있다. */
+@Composable
+private fun TodayWeather(weather: MonthWeather, today: LocalDate) {
+    val day = weather.days[today] ?: return
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 4.dp)) {
+        WeatherBadge(day, weather.stale, iconSize = 14.dp, fontSize = 11.sp)
+        val uri = LocalUriHandler.current
+        Text(
+            stringResource(R.string.month_weather_credit),
+            modifier = Modifier.minimumInteractiveComponentSize().clickable(role = Role.Button) { uri.openUri(WeatherCredit.SITE) }.padding(start = 6.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
 
 /** AX-10: 떠 있는 + 버튼(56dp)과 아래 여백(16dp)에 조금 더한 높이. 목록·시간표·월 그리드 끝에 이만큼 비워 둔다. */
 private val FAB_CLEARANCE = 80.dp
 
-/** 손떨림 정도의 스크롤로는 + 버튼을 숨기거나 보이지 않는다(px). */
-private const val FAB_SCROLL_SLOP = 4f
-
 @Composable
 internal fun title(view: CalendarView, focus: LocalDate, shownStart: LocalDate?): String = when (view) {
-    // 목록 보기도 맨 위 날짜의 연·월을 보인다(보기 이름은 ☰ 서랍에 있다).
+    // 목록 보기도 맨 위 날짜의 연·월을 보인다(보기 이름은 아래 보기 전환 줄에 있다).
     CalendarView.MONTH, CalendarView.AGENDA -> stringResource(R.string.month_title, focus.year, focus.monthValue)
     else -> {
         val start = shownStart ?: focus

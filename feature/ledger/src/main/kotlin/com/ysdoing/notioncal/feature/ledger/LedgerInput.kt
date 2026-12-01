@@ -98,7 +98,7 @@ class LedgerInputViewModel @Inject constructor(private val ledger: LedgerReposit
 
 /**
  * LD-07 입력 내용. 금액 칸에 바로 포커스(숫자 자판), 지출·수입 토글, 대분류 칩(최근 쓴 첫 칩을 미리 고름), 내용(선택).
- * 금액을 넣은 뒤 칩 하나·저장 하나, 탭 2번 이하로 저장한다.
+ * 금액을 넣은 뒤 칩 하나·저장 하나, 탭 2번 이하로 저장한다. 내용 칸에 한 줄('점심 12000 식비')로 적어도 된다(AX-07, [LedgerLine]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,7 +119,13 @@ fun LedgerInputContent(
     var picked by rememberSaveable(categories) { mutableStateOf(categories.firstOrNull()) }
     var title by rememberSaveable { mutableStateOf("") }
     ReportDirty(amountText.isNotBlank() || title.isNotBlank(), onDirtyChange)
-    val amount = amountText.filter(Char::isDigit).toLongOrNull() ?: 0L
+    val typed = amountText.filter(Char::isDigit).toLongOrNull() ?: 0L
+    // AX-07: 내용 칸 한 줄('점심 12000 식비')에서 금액·대분류를 읽는다. 금액 칸에 적은 값과 직접 고른 칩이 먼저다.
+    val line = LedgerLine.parse(title, categories)
+    val amount = if (typed > 0) typed else line?.amount ?: 0L
+    val category = line?.category ?: picked
+    val memo = line?.title ?: title
+    val save = { onSave(amount, flow, category, memo) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     // 대분류는 지금 고른 지출·수입으로 읽는다. 화면을 돌려 다시 만들어져도 되살린 '수입'에 지출 대분류가 붙지 않게.
@@ -139,7 +145,7 @@ fun LedgerInputContent(
                 }
             }
         },
-        bottomCta = { BottomCta(stringResource(R.string.ledger_input_save), onClick = { onSave(amount, flow, picked, title) }, enabled = amount > 0) },
+        bottomCta = { BottomCta(stringResource(R.string.ledger_input_save), onClick = save, enabled = amount > 0) },
     ) {
         SingleChoiceSegmentedButtonRow {
             listOf(Flow.OUT to R.string.ledger_input_out, Flow.IN to R.string.ledger_input_in).forEachIndexed { index, (value, label) ->
@@ -167,18 +173,29 @@ fun LedgerInputContent(
         if (categories.isNotEmpty()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(categories) { name ->
-                    FilterChip(selected = picked == name, onClick = { picked = if (picked == name) null else name }, label = { Text(name) })
+                    FilterChip(selected = category == name, onClick = { picked = if (picked == name) null else name }, label = { Text(name) })
                 }
             }
         }
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
-            modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.ledger_input_memo)) },
+            placeholder = { Text(stringResource(R.string.ledger_input_line_hint)) },
+            supportingText = line?.let { parsed ->
+                {
+                    val parts = listOfNotNull(
+                        parsed.amount?.takeIf { typed == 0L }?.let { stringResource(R.string.ledger_input_line_amount, "%,d".format(it)) },
+                        parsed.category,
+                        parsed.title.takeIf { it.isNotBlank() },
+                    )
+                    Text(stringResource(R.string.ledger_input_line_read, parts.joinToString(" · ")))
+                }
+            },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { if (amount > 0) onSave(amount, flow, picked, title) }),
+            keyboardActions = KeyboardActions(onDone = { if (amount > 0) save() }),
+            modifier = Modifier.fillMaxWidth().testTag("ledgerMemo"),
         )
         if (noLedger) Text(stringResource(R.string.ledger_input_no_ledger), color = MaterialTheme.colorScheme.error)
     }

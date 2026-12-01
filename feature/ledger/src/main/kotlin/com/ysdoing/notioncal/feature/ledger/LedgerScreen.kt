@@ -19,8 +19,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -79,6 +77,10 @@ fun LedgerRoute(
     /** 가계부 위젯에서 누른 날. 그 달로 옮겨 그 날을 고른 뒤 [onOpenDateHandled]를 부른다. */
     openDate: LocalDate? = null,
     onOpenDateHandled: () -> Unit = {},
+    /** AX-01 기록 탭: 제목 자리에 습관·가계부 전환 버튼 묶음을 넣는다. 없으면 '가계부' 제목. */
+    titleSlot: (@Composable () -> Unit)? = null,
+    /** AX-04 위쪽 상태 줄(앱이 넣는다). */
+    statusLine: @Composable () -> Unit = {},
     viewModel: LedgerViewModel = hiltViewModel(),
 ) {
     val board by viewModel.board.collectAsStateWithLifecycle()
@@ -102,6 +104,8 @@ fun LedgerRoute(
             onAdd = openInput,
             onOpenDateHandled = onOpenDateHandled,
         ),
+        titleSlot = titleSlot,
+        statusLine = statusLine,
     )
 }
 
@@ -120,28 +124,32 @@ data class LedgerActions(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LedgerScreen(board: LedgerBoard?, actions: LedgerActions, openDate: LocalDate? = null) {
+fun LedgerScreen(
+    board: LedgerBoard?,
+    actions: LedgerActions,
+    openDate: LocalDate? = null,
+    titleSlot: (@Composable () -> Unit)? = null,
+    statusLine: @Composable () -> Unit = {},
+) {
     // 등록 전이면 고를 날이 없으므로 위젯 날짜를 남겨 두지 않는다(나중에 등록했을 때 갑자기 옛 날로 뛰지 않게).
     LaunchedEffect(openDate, board?.registered) {
         if (openDate != null && board?.registered == false) actions.onOpenDateHandled()
     }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.ledger_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) },
-                actions = {
-                    // '거래 추가'(오늘)는 위쪽 막대에 둔다. 떠 있는 버튼은 날짜 목록의 금액을 가렸다.
-                    val onAdd = actions.onAdd
-                    if (board?.registered == true && onAdd != null) {
-                        IconButton(onClick = { onAdd(board.today) }) {
-                            Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.ledger_add))
+            Column {
+                // 거래 추가는 탭 공용 + 버튼 메뉴의 '지출/수입'과 날짜 목록의 '이 날 추가'(AX-07 추가 경로 하나).
+                TopAppBar(
+                    title = {
+                        if (titleSlot != null) {
+                            titleSlot()
+                        } else {
+                            Text(stringResource(R.string.ledger_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                         }
-                    }
-                    IconButton(onClick = actions.onOpenSettings) {
-                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.ledger_settings))
-                    }
-                },
-            )
+                    },
+                )
+                statusLine()
+            }
         },
     ) { padding ->
         when {
@@ -170,7 +178,7 @@ fun LedgerScreen(board: LedgerBoard?, actions: LedgerActions, openDate: LocalDat
                 LazyColumn(
                     Modifier.padding(padding).fillMaxSize().testTag("ledgerList"),
                     state = listState,
-                    contentPadding = PaddingValues(bottom = 16.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp), // 탭 공용 + 버튼이 마지막 줄을 가리지 않게(AX-10)
                 ) {
                     item { MonthNav(board.month, actions.onShiftMonth) }
                     item { Summary(board) }

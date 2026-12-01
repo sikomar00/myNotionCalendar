@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="habit_title">습관</string>
-    <string name="habit_settings">설정</string>
     <string name="habit_today">오늘</string>
     <string name="habit_today_count">오늘 %1$d/%2$d</string>
     <string name="habit_empty_title">노션 습관 기록을 등록하면 여기서 바로 체크할 수 있어요</string>

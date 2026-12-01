@@ -10,7 +10,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.outlined.Close
@@ -18,13 +17,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.ysdoing.notioncal.core.data.IoDispatcher
 import com.ysdoing.notioncal.core.data.SettingsRepository
@@ -40,7 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** S25-03: 배터리 최적화 예외가 아니면 월 화면 위에 띄우는 안내 카드. 닫으면 다시 띄우지 않는다. */
+/** S25-03: 배터리 최적화 예외가 아니면 띄우는 안내(AX-04 상태 안내 중 우선순위가 가장 낮다). 닫으면 다시 띄우지 않는다. */
 @HiltViewModel
 class BatteryGuideViewModel @Inject constructor(
     @ApplicationContext context: Context,
@@ -62,22 +57,9 @@ class BatteryGuideViewModel @Inject constructor(
     fun dismiss() {
         viewModelScope.launch { settings.dismissBatteryGuide() }
     }
-}
 
-@Composable
-fun BatteryGuideCard(viewModel: BatteryGuideViewModel = hiltViewModel()) {
-    val visible by viewModel.visible.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    LifecycleResumeEffect(Unit) {
-        viewModel.refresh()
-        onPauseOrDispose { }
-    }
-    if (visible) {
-        BatteryGuideContent(
-            onOpenSettings = { context.openBatteryOptimization() },
-            onDismiss = viewModel::dismiss,
-        )
-    }
+    /** 시스템의 배터리 최적화 설정 화면을 연다. */
+    fun openSettings(context: Context) = context.openBatteryOptimization()
 }
 
 /**

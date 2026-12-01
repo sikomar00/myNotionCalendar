@@ -7,6 +7,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
 import androidx.test.core.app.ApplicationProvider
 import com.ysdoing.notioncal.core.data.calendar.CalendarView
 import com.ysdoing.notioncal.feature.quicksheet.QuickSheetStart
@@ -19,7 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
 
-/** MV-11: 상단바·서랍 연결과, 회전 뒤에도 새 일정 시트가 남는지(SheetSaver). */
+/** MV-11·AX-02: 상단바(필터·검색·오늘)와 한 번에 바꾸는 보기 전환, 회전 뒤에도 새 일정 시트가 남는지(SheetSaver). */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h760dp-xxhdpi")
 class MonthChromeTest {
@@ -30,39 +32,17 @@ class MonthChromeTest {
     private fun text(id: Int) = context.getString(id)
 
     private val selected = mutableListOf<CalendarView>()
-    private var filterTaps = 0
-    private var settingsTaps = 0
 
-    private fun showDrawer(filterActive: Boolean = false) {
+    @Test
+    fun viewSwitcherChangesTheViewInOneTap() {
         compose.setContent {
-            MaterialTheme {
-                MonthDrawerContent(
-                    view = CalendarView.MONTH,
-                    filterActive = filterActive,
-                    onSelectView = { selected += it },
-                    onFilter = { filterTaps++ },
-                    onSettings = { settingsTaps++ },
-                )
-            }
+            MaterialTheme { CalendarViewSwitcher(view = CalendarView.MONTH, onSelect = { selected += it }) }
         }
-    }
-
-    @Test
-    fun drawerSwitchesViewsAndOpensFilterAndSettings() {
-        showDrawer()
-        compose.onNodeWithText(text(R.string.view_week)).performClick()
+        compose.onNodeWithText(text(R.string.view_month)).assertIsOn()
+        compose.onNodeWithText(text(R.string.view_week)).assertIsOff().performClick()
+        compose.onNodeWithText(text(R.string.view_three_day)).performClick()
         compose.onNodeWithText(text(R.string.view_agenda)).performClick()
-        compose.onNodeWithText(text(R.string.filter_title)).performClick()
-        compose.onNodeWithText(text(R.string.month_settings)).performClick()
-        assertEquals(listOf(CalendarView.WEEK, CalendarView.AGENDA), selected)
-        assertEquals(1, filterTaps)
-        assertEquals(1, settingsTaps)
-    }
-
-    @Test
-    fun drawerShowsActiveFilter() {
-        showDrawer(filterActive = true)
-        compose.onNodeWithText(text(R.string.filter_active)).assertExists()
+        assertEquals(listOf(CalendarView.WEEK, CalendarView.THREE_DAY, CalendarView.AGENDA), selected)
     }
 
     private val taps = mutableListOf<String>()
@@ -72,7 +52,7 @@ class MonthChromeTest {
             MaterialTheme {
                 MonthTopBar(
                     title = "2026년 11월", pickable = pickable, filterActive = filterActive, today = LocalDate.of(2026, 11, 2),
-                    onMenu = { taps += "menu" }, onPickMonth = { taps += "pick" }, onSearch = { taps += "search" }, onToday = { taps += "today" },
+                    onPickMonth = { taps += "pick" }, onFilter = { taps += "filter" }, onSearch = { taps += "search" }, onToday = { taps += "today" },
                 )
             }
         }
@@ -81,11 +61,11 @@ class MonthChromeTest {
     @Test
     fun topBarButtonsCallBack() {
         showTopBar()
-        compose.onNodeWithContentDescription(text(R.string.month_menu)).performClick()
         compose.onNodeWithText("2026년 11월").performClick()
+        compose.onNodeWithContentDescription(text(R.string.filter_title)).performClick()
         compose.onNodeWithContentDescription(text(R.string.search_title)).performClick()
         compose.onNodeWithContentDescription(text(R.string.month_today)).performClick()
-        assertEquals(listOf("menu", "pick", "search", "today"), taps)
+        assertEquals(listOf("pick", "filter", "search", "today"), taps)
         compose.onNodeWithText("2").assertExists() // 오늘 아이콘 안의 날짜 숫자
     }
 
@@ -97,9 +77,9 @@ class MonthChromeTest {
     }
 
     @Test
-    fun menuTellsWhenFilterHidesEvents() {
+    fun filterButtonTellsWhenFilterHidesEvents() {
         showTopBar(filterActive = true)
-        compose.onNodeWithContentDescription(text(R.string.month_menu_filter_active)).assertExists()
+        compose.onNodeWithContentDescription(text(R.string.filter_active)).assertExists()
     }
 
     private val scope = SaverScope { true }

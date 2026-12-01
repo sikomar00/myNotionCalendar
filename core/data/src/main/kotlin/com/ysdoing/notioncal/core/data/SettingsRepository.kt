@@ -75,6 +75,8 @@ data class AppSettings(
     val weatherMonthCellIcons: Boolean = false,
     /** ST-05 설정에서 마지막으로 본 카테고리. 아직 없으면 null(첫 실행은 연결). */
     val lastSettingsTab: SettingsTab? = null,
+    /** AX-01 기록 탭에서 마지막으로 본 칸(습관·가계부). */
+    val recordSection: RecordSection = RecordSection.HABIT,
 ) {
     val filter: EventFilter get() = EventFilter(hiddenSourceIds, hiddenOptionKeys, hideDone)
 
@@ -84,6 +86,9 @@ data class AppSettings(
         const val DEFAULT_SYNC_INTERVAL = 30
     }
 }
+
+/** AX-01 기록 탭의 두 칸. 위쪽 연결형 버튼 묶음으로 바꿔 본다. */
+enum class RecordSection { HABIT, LEDGER }
 
 @Singleton
 class SettingsRepository @Inject constructor(
@@ -128,6 +133,7 @@ class SettingsRepository @Inject constructor(
                     if (lat == null || lon == null) null else WeatherPlace(prefs[WEATHER_PLACE_NAME].orEmpty(), lat, lon)
                 },
                 weatherMonthCellIcons = prefs[WEATHER_MONTH_CELL_ICONS] ?: false,
+                recordSection = prefs[RECORD_SECTION]?.let { runCatching { RecordSection.valueOf(it) }.getOrNull() } ?: RecordSection.HABIT,
             )
         }
         .distinctUntilChanged()
@@ -242,6 +248,10 @@ class SettingsRepository @Inject constructor(
         dataStore.edit { it[SETTINGS_TAB] = tab.id }
     }
 
+    suspend fun setRecordSection(section: RecordSection) {
+        dataStore.edit { it[RECORD_SECTION] = section.name }
+    }
+
     suspend fun setWidgetPreviewsVersion(version: Int) {
         dataStore.edit { it[WIDGET_PREVIEWS_VERSION] = version }
     }
@@ -299,6 +309,7 @@ class SettingsRepository @Inject constructor(
         val SHOW_HOLIDAYS = booleanPreferencesKey("show_holidays")
         val HOLIDAYS_REFRESHED_AT = longPreferencesKey("holidays_refreshed_at")
         val SETTINGS_TAB = stringPreferencesKey("settings_tab")
+        val RECORD_SECTION = stringPreferencesKey("record_section")
         val PENDING_RECIPE = stringPreferencesKey("pending_recipe")
         val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
         val TIMED_REMINDERS = stringPreferencesKey("timed_reminder_minutes")

@@ -163,9 +163,9 @@ class LedgerScreenTest {
         compose.onNode(hasText("+30,000원") and hasAnyAncestor(hasTestTag("ledgerDayEntries"))).assertExists()
         compose.onNodeWithText("저녁").assertDoesNotExist()
 
+        // 위쪽 '+'는 없앴다: 오늘 추가는 탭 공용 + 버튼 메뉴의 '지출·수입'(AX-07).
         compose.onNodeWithText("이 날 추가").performClick()
-        compose.onNodeWithContentDescription("거래 추가").performClick()
-        assertEquals(listOf(d(19), today), opened)
+        assertEquals(listOf(d(19)), opened)
     }
 
     /** 가계부 위젯의 항목 있는 날로 열면: 보는 달이 다르면 그 달로 옮기고, 같으면 그 날을 고르고 한 번만 처리했다고 알린다. */

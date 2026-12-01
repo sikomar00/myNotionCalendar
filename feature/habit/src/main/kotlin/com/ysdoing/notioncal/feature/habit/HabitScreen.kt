@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,11 +20,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -68,6 +67,10 @@ fun HabitRoute(
     onOpenSettings: () -> Unit,
     /** 습관이 없을 때 '설정에서 등록' 버튼이 여는 설정(데이터베이스 카테고리). 기본은 [onOpenSettings]와 같다. */
     onOpenDatabaseSettings: () -> Unit = onOpenSettings,
+    /** AX-01 기록 탭: 제목 자리에 습관·가계부 전환 버튼 묶음을 넣는다. 없으면 '습관' 제목. */
+    titleSlot: (@Composable () -> Unit)? = null,
+    /** AX-04 위쪽 상태 줄(앱이 넣는다). */
+    statusLine: @Composable () -> Unit = {},
     viewModel: HabitViewModel = hiltViewModel(),
 ) {
     val board by viewModel.board.collectAsStateWithLifecycle()
@@ -76,7 +79,10 @@ fun HabitRoute(
         viewModel.onResume()
         onPauseOrDispose { }
     }
-    HabitScreen(board, onToggle = viewModel::toggle, onOpenSettings = onOpenSettings, blocked = blocked, onBlockedShown = viewModel::dismissBlocked, onOpenDatabaseSettings = onOpenDatabaseSettings)
+    HabitScreen(
+        board, onToggle = viewModel::toggle, onOpenSettings = onOpenSettings, blocked = blocked, onBlockedShown = viewModel::dismissBlocked,
+        onOpenDatabaseSettings = onOpenDatabaseSettings, titleSlot = titleSlot, statusLine = statusLine,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -88,6 +94,8 @@ fun HabitScreen(
     blocked: Boolean = false,
     onBlockedShown: () -> Unit = {},
     onOpenDatabaseSettings: () -> Unit = onOpenSettings,
+    titleSlot: (@Composable () -> Unit)? = null,
+    statusLine: @Composable () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val blockedText = stringResource(R.string.habit_blocked)
@@ -99,33 +107,36 @@ fun HabitScreen(
     }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(stringResource(R.string.habit_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        if (board != null && board.habits.isNotEmpty()) {
-                            Text(
-                                stringResource(R.string.habit_today_count, board.doneToday, board.habits.size),
-                                modifier = Modifier.padding(start = 10.dp, bottom = 2.dp),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+            Column {
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (titleSlot != null) {
+                                titleSlot()
+                            } else {
+                                Text(stringResource(R.string.habit_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                            }
+                            if (board != null && board.habits.isNotEmpty()) {
+                                Text(
+                                    stringResource(R.string.habit_today_count, board.doneToday, board.habits.size),
+                                    modifier = Modifier.padding(start = 10.dp),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.habit_settings))
-                    }
-                },
-            )
+                    },
+                )
+                statusLine()
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         when {
             board == null -> Unit
             board.habits.isEmpty() -> EmptyHabits(onOpenDatabaseSettings, Modifier.padding(padding))
-            else -> LazyColumn(Modifier.padding(padding).fillMaxSize().testTag("habitList")) {
+            // 아래 80dp: 탭 공용 + 버튼이 마지막 습관을 가리지 않게(AX-10).
+            else -> LazyColumn(Modifier.padding(padding).fillMaxSize().testTag("habitList"), contentPadding = PaddingValues(bottom = 80.dp)) {
                 items(board.habits, key = { it.habit.pageId }) { summary ->
                     HabitCard(summary, board.today, board.doneDates[summary.habit.pageId].orEmpty(), onToggle)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

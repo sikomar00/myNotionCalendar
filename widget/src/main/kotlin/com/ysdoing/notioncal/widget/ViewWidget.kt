@@ -196,7 +196,7 @@ internal fun ViewPane(state: ViewWidgetState, palette: WidgetPalette, metrics: V
  * action 문자열로 연다). [appWidgetId]는 시트가 이 위젯의 입력 양식을 읽고 기본값·프리셋을 저장하도록 싣는다(0이면 양식·프리셋이 없다. 프리셋은 시트가 프리셋 줄을 그리는 배치일 때만 보인다).
  * [date]는 캘린더 날짜 칸을 눌렀을 때의 날짜다(시트의 날짜 칩이 그날로 시작한다). 날짜마다 다른 data URI라 PendingIntent가 날짜끼리 덮지 않는다.
  */
-internal fun viewAddIntent(context: Context, viewId: String, appWidgetId: Int = 0, date: LocalDate? = null): Intent =
+fun viewAddIntent(context: Context, viewId: String, appWidgetId: Int = 0, date: LocalDate? = null): Intent =
     Intent(AppIntents.ACTION_VIEW_ADD)
         .setPackage(context.packageName)
         .setData(((if (appWidgetId > 0) "notioncal://view/add/$viewId/$appWidgetId" else "notioncal://view/add/$viewId") + (date?.let { "?d=$it" } ?: "")).toUri())

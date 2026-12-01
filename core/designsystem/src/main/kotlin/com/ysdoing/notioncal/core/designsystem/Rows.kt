@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -92,6 +93,8 @@ fun StatusLine(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+    /** 오른쪽 끝에 덧붙일 것(달력의 오늘 날씨 등). 문구가 길면 문구가 줄어든다. */
+    trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val dot = when (tone) {
@@ -126,6 +129,7 @@ fun StatusLine(
             if (actionLabel != null && onAction != null) {
                 TextButton(onClick = onAction, modifier = Modifier.heightIn(min = 40.dp)) { Text(actionLabel) }
             }
+            trailing?.invoke(this)
         }
     }
 }

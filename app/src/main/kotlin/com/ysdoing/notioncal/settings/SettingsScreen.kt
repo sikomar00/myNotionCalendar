@@ -35,16 +35,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ysdoing.notioncal.R
 import com.ysdoing.notioncal.core.data.SettingsTab
 import com.ysdoing.notioncal.core.designsystem.SwitchRow
 import com.ysdoing.notioncal.core.sync.ConnectionResult
-import com.ysdoing.notioncal.reminders.notificationPermissionGranted
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.Box
 import androidx.core.content.ContextCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -69,33 +68,25 @@ fun SettingsRoute(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val tokenSaved by viewModel.tokenSaved.collectAsStateWithLifecycle()
-    val connection by viewModel.connectionState.collectAsStateWithLifecycle()
     val sources by viewModel.sources.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val exactAlarm by viewModel.exactAlarm.collectAsStateWithLifecycle()
-    val schemaProblem by viewModel.schemaProblem.collectAsStateWithLifecycle()
-    val syncProblem by viewModel.syncProblem.collectAsStateWithLifecycle()
     var pendingDelete by rememberSaveable { mutableStateOf<String?>(null) }
     var choosingProps by rememberSaveable { mutableStateOf<String?>(null) }
     var choosingColor by rememberSaveable { mutableStateOf<String?>(null) }
     // ST-05: 바로가기 인자 > 토큰 없음이면 연결 > 마지막으로 본 카테고리. 토큰 여부를 읽을 때까지는 고르지 않는다.
     var tabId by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { if (tabId == null) tabId = viewModel.startTab(startTab).id }
-    val context = LocalContext.current
-    // 알림 권한·시스템 알림·정확한 알람은 시스템 설정에서 바꾸고 돌아올 때 달라지니 화면이 다시 보일 때마다 새로 본다.
-    var notificationsOk by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        if (tabId == null) {
+            val tab = viewModel.startTab(startTab)
+            tabId = tab.id
+            viewModel.rememberTab(tab)
+        }
+    }
+    // 정확한 알람 허용은 시스템 설정에서 바꾸고 돌아올 때 달라지니 화면이 다시 보일 때마다 새로 본다.
     LifecycleResumeEffect(Unit) {
         viewModel.refreshExactAlarm()
-        notificationsOk = notificationPermissionGranted(context) && NotificationManagerCompat.from(context).areNotificationsEnabled()
         onPauseOrDispose { }
     }
-    val facts = SettingsFacts(
-        tokenSaved = tokenSaved,
-        connectionFailed = (connection as? ConnectionUi.Done)?.result is ConnectionResult.Failed,
-        schemaProblem = schemaProblem,
-        remindersBlocked = settings.remindersEnabled && (!exactAlarm || !notificationsOk),
-        syncProblem = syncProblem,
-    )
     val actions = SettingsActions(
         onAddDatabase = onAddDatabase, onAddView = onAddView, onOpenRecipes = onOpenRecipes, onOpenDiagnostics = onOpenDiagnostics, onOpenDday = onOpenDday,
         onChooseProps = { choosingProps = it }, onChooseColor = { choosingColor = it }, onDelete = { pendingDelete = it },
@@ -103,10 +94,12 @@ fun SettingsRoute(
         onReconnect = onReconnect,
     )
 
+    // AX-03: 설정은 '전체' 탭의 줄 하나가 여는 한 묶음이다(가로 카테고리 탭은 없앴다). 제목은 그 묶음 이름.
+    val current = SettingsTab.fromId(tabId)
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
+                title = { Text(stringResource(current?.label() ?: R.string.settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.settings_back))
@@ -115,9 +108,9 @@ fun SettingsRoute(
             )
         },
     ) { padding ->
-        SettingsTab.fromId(tabId)?.let { current ->
-            SettingsCategoryNav(current, settingsBadges(facts), onSelect = { tabId = it.id; viewModel.rememberTab(it) }, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
-                key(current) { SettingsPage(current, viewModel, actions) }
+        current?.let { tab ->
+            Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
+                key(tab) { SettingsPage(tab, viewModel, actions) }
             }
         }
     }

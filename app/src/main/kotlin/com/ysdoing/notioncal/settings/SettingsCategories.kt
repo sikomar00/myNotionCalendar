@@ -2,35 +2,12 @@ package com.ysdoing.notioncal.settings
 
 import com.ysdoing.notioncal.core.designsystem.NotionIcons
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
 import com.ysdoing.notioncal.R
 import com.ysdoing.notioncal.core.data.SettingsTab
 
@@ -82,7 +59,7 @@ internal fun syncProblemOf(latest: Pair<String, String?>?): SyncProblem? = when 
     else -> SyncProblem.OTHER
 }
 
-/** ST-03: 손볼 것이 있는 카테고리. 동기화의 '절전 대상'은 값을 읽는 길이 아직 없어 뺐다. */
+/** ST-03: 손볼 것이 있는 카테고리('전체' 탭 줄의 점). 동기화의 '절전 대상'은 값을 읽는 길이 아직 없어 뺐다. */
 internal fun settingsBadges(f: SettingsFacts): Set<SettingsTab> = buildSet {
     if (f.tokenSaved == false || f.connectionFailed || f.syncProblem == SyncProblem.AUTH) add(SettingsTab.CONNECTION)
     if (f.schemaProblem || f.syncProblem == SyncProblem.NOT_SHARED) add(SettingsTab.DATABASE)
@@ -112,7 +89,7 @@ internal fun SettingsTab.label(): Int = when (this) {
     SettingsTab.WIDGETS -> R.string.settings_tab_widgets
 }
 
-private fun SettingsTab.icon(): ImageVector = when (this) {
+internal fun SettingsTab.icon(): ImageVector = when (this) {
     SettingsTab.CONNECTION -> NotionIcons.Link
     SettingsTab.DATABASE -> Icons.AutoMirrored.Outlined.List
     SettingsTab.DISPLAY -> NotionIcons.Palette
@@ -120,61 +97,4 @@ private fun SettingsTab.icon(): ImageVector = when (this) {
     SettingsTab.SYNC -> Icons.Outlined.Refresh
     SettingsTab.ABOUT -> Icons.Outlined.Info
     SettingsTab.WIDGETS -> NotionIcons.Widgets
-}
-
-private const val WIDE_MIN_DP = 600
-
-@Composable
-private fun TabIcon(tab: SettingsTab, problem: Boolean) {
-    BadgedBox(badge = { if (problem) Badge() }) { Icon(tab.icon(), contentDescription = null) }
-}
-
-/**
- * ST-01 카테고리 틀. 폭 600dp 미만은 위쪽 스크롤 탭 줄(아이콘 + 글자), 이상은 왼쪽 내비게이션 레일 + 오른쪽 내용이다. 탭은 누르기로만 바꾼다
- * (좌우 밀기는 슬라이더·시스템 뒤로 제스처와 부딪친다). 문제 있는 카테고리는 점과 함께 '문제 있음'으로 읽힌다(ST-03, 색·점만으로 구분하지 않는다).
- */
-@Composable
-internal fun SettingsCategoryNav(
-    selected: SettingsTab,
-    badges: Set<SettingsTab>,
-    onSelect: (SettingsTab) -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val problem = stringResource(R.string.settings_tab_problem)
-    fun tabModifier(tab: SettingsTab) = Modifier.testTag("settingsTab_${tab.id}").semantics { if (tab in badges) stateDescription = problem }
-    if (LocalConfiguration.current.screenWidthDp >= WIDE_MIN_DP) {
-        Row(modifier.fillMaxSize()) {
-            NavigationRail(Modifier.testTag("settingsRail")) {
-                // 가로로 돌린 폰은 폭이 600dp를 넘어도 높이가 모자라 7개가 다 안 들어가니 레일 안을 밀어서 볼 수 있게 한다.
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SettingsTab.entries.forEach { tab ->
-                        NavigationRailItem(
-                            selected = tab == selected,
-                            onClick = { onSelect(tab) },
-                            icon = { TabIcon(tab, tab in badges) },
-                            label = { Text(stringResource(tab.label())) },
-                            modifier = tabModifier(tab),
-                        )
-                    }
-                }
-            }
-            Box(Modifier.weight(1f)) { content() }
-        }
-    } else {
-        Column(modifier.fillMaxSize()) {
-            PrimaryScrollableTabRow(selectedTabIndex = selected.ordinal, edgePadding = 8.dp, modifier = Modifier.testTag("settingsTabRow")) {
-                SettingsTab.entries.forEach { tab ->
-                    Tab(
-                        selected = tab == selected,
-                        onClick = { onSelect(tab) },
-                        text = { Text(stringResource(tab.label())) },
-                        icon = { TabIcon(tab, tab in badges) },
-                        modifier = tabModifier(tab),
-                    )
-                }
-            }
-            Box(Modifier.weight(1f)) { content() }
-        }
-    }
 }

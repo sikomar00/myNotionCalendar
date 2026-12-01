@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ledger_title">가계부</string>
-    <string name="ledger_settings">설정</string>
     <string name="ledger_month">%1$d년 %2$d월</string>
     <string name="ledger_prev">이전 달</string>
     <string name="ledger_next">다음 달</string>
@@ -47,9 +46,11 @@
     <string name="ledger_input_amount">금액</string>
     <string name="ledger_input_won">원</string>
     <string name="ledger_input_memo">내용(선택)</string>
+    <string name="ledger_input_line_hint">예: 점심 12000 식비</string>
+    <string name="ledger_input_line_amount">%1$s원</string>
+    <string name="ledger_input_line_read">읽은 값: %1$s</string>
     <string name="ledger_input_save">저장하기</string>
     <string name="ledger_input_no_ledger">설정 → 데이터베이스 추가에서 거래내역 데이터베이스를 먼저 등록해 주세요.</string>
-    <string name="ledger_add">거래 추가</string>
     <string name="ledger_day_title">%1$d월 %2$d일(%3$s)</string>
     <string name="ledger_day_add">이 날 추가</string>
     <string name="ledger_day_empty">이 날 거래가 없어요</string>

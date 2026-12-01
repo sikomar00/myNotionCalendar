@@ -51,6 +51,25 @@ class LedgerInputTest {
     }
 
     @Test
+    fun oneLineFillsAmountCategoryAndTitle() {
+        // AX-07: 금액 칸을 비워 두고 내용 칸에 한 줄로 적어도 저장된다.
+        show()
+        compose.onNodeWithTag("ledgerMemo").performTextInput("점심 12,000원 교통")
+        compose.onNodeWithText("읽은 값: 12,000원 · 교통 · 점심").assertExists()
+        compose.onNodeWithText("저장하기").performClick()
+        assertEquals(listOf(listOf<Any?>(12_000L, Flow.OUT, "교통", "점심")), saved)
+    }
+
+    @Test
+    fun lineParserKeepsPlainTextAsIs() {
+        val cats = listOf("식비", "교통")
+        assertEquals(LedgerLine.Parsed(12_000L, "식비", "점심 김밥"), LedgerLine.parse("점심 12000 식비 김밥", cats))
+        assertEquals(LedgerLine.Parsed(null, "식비", "점심"), LedgerLine.parse("점심 식비", cats))
+        assertEquals(null, LedgerLine.parse("점심 먹음", cats))
+        assertEquals(null, LedgerLine.parse("", cats))
+    }
+
+    @Test
     fun mostRecentCategoryIsPreselected() {
         show()
         compose.onNodeWithTag("ledgerAmount").performTextInput("4500")

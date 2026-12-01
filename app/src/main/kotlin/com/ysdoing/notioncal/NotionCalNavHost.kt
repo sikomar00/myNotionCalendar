@@ -1,6 +1,17 @@
 package com.ysdoing.notioncal
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ysdoing.notioncal.core.data.APP_ZONE
+import com.ysdoing.notioncal.core.data.RecordSection
+import com.ysdoing.notioncal.feature.ledger.ledgerInputIntent
+import com.ysdoing.notioncal.quickadd.QuickAdd
+import com.ysdoing.notioncal.settings.AllRoute
+import com.ysdoing.notioncal.status.AppStatus
+import com.ysdoing.notioncal.status.StatusActions
+import com.ysdoing.notioncal.widget.viewAddIntent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +25,6 @@ import androidx.navigation.navArgument
 import com.ysdoing.notioncal.core.data.AppFailure
 import com.ysdoing.notioncal.core.data.SettingsTab
 import com.ysdoing.notioncal.feature.dday.DdayRoute
-import com.ysdoing.notioncal.feature.diagnostics.BatteryGuideCard
 import com.ysdoing.notioncal.feature.diagnostics.DiagnosticsRoute
 import com.ysdoing.notioncal.feature.habit.HabitRoute
 import com.ysdoing.notioncal.feature.ledger.LedgerRoute
@@ -54,8 +64,8 @@ private object Routes {
  * [openDate]: 위젯에서 누른 날짜. 설정 화면에 있었더라도 월 화면으로 돌아와 그 날짜를 연다.
  * [safeMode]: 앞선 실행이 연달아 첫 화면 전에 끝났다. 월 화면 대신 진단 화면으로 시작한다(PF-10).
  * [failure]: 실행 중 DB를 열지 못하면 진단 화면으로 보낸다(PF-10).
- * [openTab]: 위젯에서 연 하단 탭(습관 위젯 → 습관 탭).
- * [openLedgerDate]: 가계부 위젯에서 누른 항목 있는 날. 💰 탭이 그 날을 고른다(탭은 [openTab]이 바꾼다).
+ * [openTab]: 위젯에서 연 탭·칸(습관 위젯 → 기록 탭의 습관).
+ * [openLedgerDate]: 가계부 위젯에서 누른 항목 있는 날. 가계부 칸이 그 날을 고른다(탭·칸은 [openTab]이 바꾼다).
  */
 @Composable
 fun NotionCalNavHost(
@@ -63,7 +73,7 @@ fun NotionCalNavHost(
     onOpenDateHandled: () -> Unit,
     safeMode: Boolean,
     failure: AppFailure?,
-    openTab: HomeTab? = null,
+    openTab: HomeTarget? = null,
     onOpenTabHandled: () -> Unit = {},
     openLedgerDate: LocalDate? = null,
     onOpenLedgerDateHandled: () -> Unit = {},
@@ -73,6 +83,9 @@ fun NotionCalNavHost(
     onOpenViewHandled: () -> Unit = {},
 ) {
     val nav = rememberNavController()
+    val home: HomeViewModel = hiltViewModel()
+    val section by home.recordSection.collectAsStateWithLifecycle()
+    val views by home.views.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(HomeTab.CALENDAR) }
     // 위젯 날짜를 누르면 달력 탭에서 그 날짜를 연다.
     LaunchedEffect(openDate) {
@@ -80,7 +93,8 @@ fun NotionCalNavHost(
     }
     LaunchedEffect(openTab) {
         if (openTab != null) {
-            tab = openTab
+            tab = openTab.tab
+            openTab.section?.let(home::setRecordSection)
             nav.popBackStack(Routes.MONTH, inclusive = false)
             onOpenTabHandled()
         }
@@ -109,36 +123,81 @@ fun NotionCalNavHost(
     }
     NavHost(navController = nav, startDestination = if (safeMode) Routes.DIAGNOSTICS else Routes.MONTH) {
         composable(Routes.MONTH) {
-            val openSettings = { nav.navigate(settingsRoute()) { launchSingleTop = true } }
-            val openConnection = { nav.navigate(settingsRoute(SettingsTab.CONNECTION)) { launchSingleTop = true } }
-            val openDatabase = { nav.navigate(settingsRoute(SettingsTab.DATABASE)) { launchSingleTop = true } }
+            val context = LocalContext.current
+            val status = StatusActions(
+                onOpenConnection = { nav.navigate(settingsRoute(SettingsTab.CONNECTION)) { launchSingleTop = true } },
+                onOpenDatabase = { nav.navigate(settingsRoute(SettingsTab.DATABASE)) { launchSingleTop = true } },
+                onOpenSettings = { nav.navigate(settingsRoute()) { launchSingleTop = true } },
+                onReconnect = { db, ds -> nav.navigate(Routes.reconnect(db, ds)) { launchSingleTop = true } },
+            )
+            val openDatabase = status.onOpenDatabase
+            var addEvent by rememberSaveable { mutableStateOf(false) }
+            var pickingView by rememberSaveable { mutableStateOf(false) }
+            val switcher: @Composable () -> Unit = { RecordSwitcher(section, onSelect = home::setRecordSection) }
             HomeTabs(
                 tab = tab,
                 onTabChange = { tab = it },
+                section = section,
+                hasViews = views.isNotEmpty(),
+                onAdd = { kind ->
+                    when (kind) {
+                        // 달력 탭이면 앱 안 날짜 시트로(보고 있는 날), 다른 탭이면 위젯과 같은 빠른 추가 시트(오늘).
+                        AddKind.EVENT -> if (tab == HomeTab.CALENDAR) addEvent = true else context.startActivity(QuickAdd.intent(context))
+                        AddKind.LEDGER -> context.startActivity(ledgerInputIntent(context, LocalDate.now(APP_ZONE)))
+                        AddKind.HABIT -> {
+                            home.setRecordSection(RecordSection.HABIT)
+                            tab = HomeTab.RECORDS
+                        }
+                        AddKind.NOTION_ITEM -> views.singleOrNull()?.let { context.startActivity(viewAddIntent(context, it.viewId)) } ?: run { pickingView = true }
+                    }
+                },
                 calendar = {
                     MonthRoute(
-                        onOpenSettings = openSettings,
-                        onOpenConnectionSettings = openConnection,
-                        onOpenDatabaseSettings = openDatabase,
                         openDate = openDate ?: searchDate,
                         onOpenDateHandled = {
                             if (openDate != null) onOpenDateHandled() else searchDate = null
                         },
                         onOpenSearch = { nav.navigate(Routes.SEARCH) { launchSingleTop = true } },
-                        onReconnect = { db, ds -> nav.navigate(Routes.reconnect(db, ds)) { launchSingleTop = true } },
-                        topBanner = { BatteryGuideCard() },
+                        addRequested = addEvent,
+                        onAddHandled = { addEvent = false },
+                        statusLine = { trailing -> AppStatus(status, trailing = trailing) },
                     )
                 },
-                habit = { HabitRoute(onOpenSettings = openSettings, onOpenDatabaseSettings = openDatabase) },
-                ledger = {
-                    LedgerRoute(
-                        onOpenSettings = openSettings,
-                        onOpenDatabaseSettings = openDatabase,
-                        openDate = openLedgerDate,
-                        onOpenDateHandled = onOpenLedgerDateHandled,
+                records = { shown ->
+                    when (shown) {
+                        RecordSection.HABIT -> HabitRoute(
+                            onOpenSettings = status.onOpenSettings,
+                            onOpenDatabaseSettings = openDatabase,
+                            titleSlot = switcher,
+                            statusLine = { AppStatus(status) },
+                        )
+                        RecordSection.LEDGER -> LedgerRoute(
+                            onOpenSettings = status.onOpenSettings,
+                            onOpenDatabaseSettings = openDatabase,
+                            openDate = openLedgerDate,
+                            onOpenDateHandled = onOpenLedgerDateHandled,
+                            titleSlot = switcher,
+                            statusLine = { AppStatus(status) },
+                        )
+                    }
+                },
+                all = {
+                    AllRoute(
+                        onOpen = { category -> nav.navigate(settingsRoute(category)) { launchSingleTop = true } },
+                        statusLine = { AppStatus(status) },
                     )
                 },
             )
+            if (pickingView) {
+                ViewPickDialog(
+                    views = views,
+                    onPick = { view ->
+                        pickingView = false
+                        context.startActivity(viewAddIntent(context, view.viewId))
+                    },
+                    onDismiss = { pickingView = false },
+                )
+            }
         }
         composable(Routes.SEARCH) {
             SearchRoute(
