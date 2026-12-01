@@ -5,7 +5,7 @@ PRD §3 성공 지표와 §6 PF·§9 S25 항목의 실측값. 기기는 Galaxy S
 ## 측정 방법
 | 지표 | 도구 | 명령 |
 |---|---|---|
-| 콜드 스타트 (PF-01) | Macrobenchmark `StartupBenchmark`, StartupTimingMetric, COLD 10회 | `gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true` |
+| 콜드 스타트 (PF-01) | Macrobenchmark `StartupBenchmark`, StartupTimingMetric, COLD 10회 | `sh ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=com.ysdoing.notioncal.baselineprofile.StartupBenchmark` |
 | Baseline Profile | `BaselineProfileGenerator` | `gradlew :app:generateBaselineProfile -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true` |
 | 월 스와이프 프레임 (S25-05) | 앱 안 JankStats(`adb logcat -s NotionCalJank`) + Macrobenchmark `MonthSwipeBenchmark`(FrameTimingMetric) | 위와 같음 |
 | 월 전환 조회 (PF-08) | `LargeDataQueryTest`(Robolectric, DB 2개 × 2,000건) | `gradlew :core:data:testDebugUnitTest` |
@@ -13,6 +13,35 @@ PRD §3 성공 지표와 §6 PF·§9 S25 항목의 실측값. 기기는 Galaxy S
 
 - 측정 앱은 `benchmarkRelease`(release와 같은 ID `com.ysdoing.notioncal`, R8 적용, debug 키 서명)이다. 실제 토큰·DB를 등록해 두고 잰다.
 - `leaveApksInstalledAfterRun=true`를 빼면 Gradle이 측정 뒤 앱을 지워 등록한 토큰도 사라진다.
+
+## 결과 (2026-12-01, Phase 13 지표 재측정 — v2 노션 보기·Phase 14 화면 개편 뒤)
+
+맥 + Galaxy S25(Android 17, 글꼴 0.8). 콜드 스타트는 10월과 같은 방법(측정 앱 `benchmarkRelease`에 사용자가 키를 넣고 📅 Calendar만 등록, Baseline Profile은 10월 것 그대로)이고, 나머지는 사용자가 쓰는 debug 앱(DB 6개: 일정·거래내역·예산·카테고리·습관 기록·습관, 노션 보기 1개)에서 쟀다. 노션 쓰기 지표는 사용자 승인을 받고 시험 일정 2개를 만든 뒤 휴지통으로 옮겼다.
+
+### 콜드 스타트 — PF-01 ✅ (목표 1.0초)
+| 컴파일 | timeToInitialDisplay | timeToFullDisplay (이번 달 일정 표시) | 10/16 대비 |
+|---|---|---|---|
+| Baseline Profile 없음 | 중앙값 144.7ms (136.6~164.4) | 중앙값 384.8ms (376.7~405.0) | +42ms |
+| Baseline Profile 적용 | 중앙값 136.3ms (131.9~159.8) | **중앙값 255.6ms** (244.2~303.5) | +9ms (+4%) |
+
+- 목표의 약 4분의 1 그대로다. Profile 효과는 34%다(10월 28%). Profile은 10월에 만든 것이라 v2·Phase 14 코드는 들어 있지 않다. 다시 만들면 더 줄 여지가 있다.
+- 첫 시도에서 '측정 전에 이미 실행 중'으로 멈췄다(등록 직후 동기화가 프로세스를 깨움). 측정 동안만 측정 앱의 `RUN_ANY_IN_BACKGROUND`를 `ignore`로 두고 재측정, 끝난 뒤 `appops reset`으로 되돌렸다. Profile 적용 측정은 한 번 'Unable to confirm activity launch completion'(10월과 같은 일시 실패)으로 멈춰 그 테스트만 다시 돌렸다.
+- 참고(debug 앱, `am start -W` 10회): 첫 화면 중앙값 약 250ms, `reportFullyDrawn` 중앙값 약 1.17초. R8·Profile이 없는 빌드라 지표 판단에 쓰지 않는다.
+
+### PRD-v2 §2 지표
+| 지표 | 목표 | 결과 |
+|---|---|---|
+| 데이터 변경 → 위젯 다시 그림 | 0.5초(p95) | 309~362ms(위젯 추가 직후 포함 10회, 300ms 묶음 대기 포함) ✅ |
+| 위젯 '+'로 일정 추가 → 노션 생성(온라인) | 10초 | 저장 20:28:14.296 → 아웃박스 완료 20:28:15.107, **0.81초** ✅ |
+| 앱에서 삭제 → 노션 휴지통 | 10초(되돌리기 창 포함) | 6.8초, 6.9초(삭제 되돌리기 대기 6초 포함) ✅ |
+| 오프라인 추가 → 연결 후 반영 | 손실·중복 0 | 비행기 모드에서 추가 → 로컬 `local-` ID·아웃박스 1건 → 연결 3.7초 뒤 진짜 ID, 아웃박스 0 ✅(1건 확인, 50건 E2E는 미검증) |
+| 전체 동기화 | 1,000개 60초 | DB 6개 1,868개 **17.0초**(앱 업데이트 직후 전체 조회, 33회 요청) ✅ |
+| 월 넘김 프레임(S25-05) | 느린 프레임 5% 미만 | JankStats(debug) 40회 602프레임 중 1(0.2%) ✅ |
+| 크래시·ANR | 0 | `dumpsys activity exit-info` 최근 기록에 CRASH·ANR 0 ✅(2주 실사용은 앞으로) |
+| StrictMode(PF-03) | 0줄 | 0줄 ✅(삼성 FreecessController 서버 쪽 위반은 OEM 예외로 분류) |
+
+- 미검증: 위젯 즉시 동작(칸 탭·±)에서 다시 그림까지. 등록한 Reading 보기는 갤러리라 ± 버튼이 없고 보기 칸 동작에는 시간 로그가 없다. 레시피로 위젯 완성(2분), 캐시에서 위젯 첫 그림(재부팅 필요), 보기 일치(진단 '노션과 비교'), 오프라인 50건.
+- 관찰: 앱 업데이트(재설치) 뒤 첫 실행은 모든 DB를 전체 조회한다(`clearLastFullSync`, 설계). 개발 중 재설치가 잦으면 매번 15~17초 동기화가 돈다.
 
 ## 결과 (2026-10-16, 디자인 정체성·'달력 + 일정' 위젯 뒤 재측정)
 
