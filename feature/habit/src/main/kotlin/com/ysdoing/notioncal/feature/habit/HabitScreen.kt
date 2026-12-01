@@ -47,6 +47,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -161,9 +163,12 @@ private fun HabitCard(summary: HabitSummary, today: LocalDate, done: Set<LocalDa
             }
         }
         Spacer(Modifier.height(10.dp))
+        val haptic = LocalHapticFeedback.current
         Row(Modifier.fillMaxWidth()) {
             status.last7.forEach { mark ->
                 DayCell(habit.name, mark, isToday = mark.date == today, highlight = mark.date == today && status.highlightToday, Modifier.weight(1f)) {
+                    // UX-14: 체크는 확인, 풀기는 끔 햅틱.
+                    haptic.performHapticFeedback(if (mark.done) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm)
                     onToggle(habit.pageId, mark.date)
                 }
             }

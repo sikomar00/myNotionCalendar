@@ -27,6 +27,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
@@ -180,14 +184,48 @@ class QuickSheetViewModel @Inject constructor(
         viewModelScope.launch { if (pinned) ddays.pin(id) else ddays.unpin(id) }
     }
 
-    fun trash(pageId: String, onTrashed: () -> Unit = {}) {
+    private val _trashed = MutableStateFlow<TrashUndo?>(null)
+
+    /** UX-16: 방금 되돌릴 수 있게 지운 일정. 날짜 목록 위 되돌리기 줄이 [UNDO_SHOWN_MS] 동안 보인다. */
+    val trashed: StateFlow<TrashUndo?> = _trashed.asStateFlow()
+    private var trashedTimer: Job? = null
+
+    /** 지운 뒤 [onTrashed]에 되돌리기 손잡이를 준다(되돌릴 수 없으면 null: 아직 노션에 만들어지지 않은 일정). */
+    fun trash(pageId: String, onTrashed: (TrashUndo?) -> Unit = {}) {
         viewModelScope.launch {
-            writer.trash(pageId)
-            ddays.unpin(CreatedPageIds.resolve(pageId)) // DD-01: 앱에서 지운 일정은 고정도 바로 푼다.
-            onTrashed()
+            val id = CreatedPageIds.resolve(pageId)
+            val wasPinned = id in ddays.observePinnedIds().first()
+            val undoable = writer.trash(pageId, undoable = true)
+            ddays.unpin(id) // DD-01: 앱에서 지운 일정은 고정도 바로 푼다(되돌리면 다시 고정).
+            val undo = if (undoable) TrashUndo(id, wasPinned) else null
+            if (undo != null) {
+                _trashed.value = undo
+                trashedTimer?.cancel()
+                trashedTimer = launch {
+                    delay(UNDO_SHOWN_MS)
+                    if (_trashed.value === undo) _trashed.value = null
+                }
+            }
+            onTrashed(undo)
         }
     }
+
+    /** UX-16: 시트가 닫힌 뒤(달력 화면 스낵바)에도 부를 수 있다 — ViewModel은 화면 항목이 살아 있는 동안 남는다. */
+    fun undoTrash(undo: TrashUndo) {
+        if (_trashed.value === undo) _trashed.value = null
+        viewModelScope.launch {
+            if (writer.undoTrash(undo.pageId) && undo.wasPinned) ddays.pin(undo.pageId)
+        }
+    }
+
+    companion object {
+        /** 되돌리기 줄·스낵바를 보이는 시간. 휴지통 전송 지연([EventWriter.TRASH_UNDO_WINDOW_MS])보다 짧아야 한다. */
+        const val UNDO_SHOWN_MS = 4_000L
+    }
 }
+
+/** UX-16: 되돌릴 수 있게 지운 일정 하나. */
+class TrashUndo internal constructor(val pageId: String, internal val wasPinned: Boolean)
 
 /** 날짜 시트 위쪽 날씨(WX-03). [fetchedAt]은 받아온 시각(오래됐으면 함께 보인다). */
 data class DayWeather(

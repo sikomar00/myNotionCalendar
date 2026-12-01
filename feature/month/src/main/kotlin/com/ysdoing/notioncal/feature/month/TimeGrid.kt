@@ -51,6 +51,7 @@ import com.ysdoing.notioncal.core.data.NotionColors
 import com.ysdoing.notioncal.core.data.calendar.TimedLayout
 import com.ysdoing.notioncal.core.data.calendar.WeekLayout
 import com.ysdoing.notioncal.core.data.calendar.chipLabel
+import com.ysdoing.notioncal.core.data.calendar.titleWithoutStartTime
 import java.time.DayOfWeek
 import com.ysdoing.notioncal.core.designsystem.WeatherBadge
 import java.time.LocalDate
@@ -59,6 +60,10 @@ import java.time.format.TextStyle
 import java.util.Locale
 import com.ysdoing.notioncal.core.data.calendar.DONE_MARK
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 
 private val GUTTER = 40.dp
 private const val TOP_LANES = 3
@@ -87,6 +92,10 @@ fun TimeGrid(
     initialScrollHour: Int = 8,
     /** WX-03 날짜 머리의 아이콘 + 최고·최저. */
     weather: MonthWeather = MonthWeather(),
+    /** AX-10: 오늘이 없는 기간은 일정이 들어오면 첫 시간 일정으로 한 번 옮긴다(사용자가 이미 밀었으면 두지 않는다). */
+    scrollToFirstEvent: Boolean = false,
+    /** AX-10: 24시 아래 여백(떠 있는 + 버튼이 밤 시간 일정을 가리지 않게). */
+    bottomPadding: Dp = 0.dp,
 ) {
     val dates = remember(start, days) { (0 until days).map { start.plusDays(it.toLong()) } }
     val density = LocalDensity.current
@@ -94,10 +103,18 @@ fun TimeGrid(
         DayHeaders(dates, today, holidays, weather, onDayClick)
         AllDayLane(start, days, events, onEventClick)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        val scroll = rememberScrollState(initial = with(density) { (hourHeight * initialScrollHour.coerceIn(0, 20)).roundToPx() })
+        val initialScroll = with(density) { (hourHeight * initialScrollHour.coerceIn(0, 20)).roundToPx() }
+        val scroll = rememberScrollState(initial = initialScroll)
+        var autoScrolled by remember(start) { mutableStateOf(false) }
+        LaunchedEffect(events, scrollToFirstEvent) {
+            if (!scrollToFirstEvent || autoScrolled) return@LaunchedEffect
+            val first = dates.flatMap { TimedLayout.layout(it, events) }.minOfOrNull { it.startMinute } ?: return@LaunchedEffect
+            autoScrolled = true
+            if (scroll.value == initialScroll) scroll.scrollTo(with(density) { (hourHeight * (first / 60)).roundToPx() })
+        }
         BoxWithConstraints(Modifier.fillMaxSize().verticalScroll(scroll)) {
             val cellWidth = (maxWidth - GUTTER) / days
-            Box(Modifier.fillMaxWidth().height(hourHeight * 24)) {
+            Box(Modifier.fillMaxWidth().padding(bottom = bottomPadding).height(hourHeight * 24)) {
                 repeat(24) { hour ->
                     HorizontalDivider(
                         modifier = Modifier.offset(x = GUTTER, y = hourHeight * hour).width(cellWidth * days),
@@ -302,7 +319,8 @@ private fun TimedBlockChip(event: CalendarEvent, modifier: Modifier, onClick: ()
     ) {
         val textColor = if (event.showsEmphasis) event.emphasisTextColor() else MaterialTheme.colorScheme.onSurface
         Text(
-            if (event.done) "$DONE_MARK${event.title}" else event.title,
+            // AX-10: 아래 줄에 시각을 보이므로 제목 앞의 같은 시각("1400 AICA")은 뺀다.
+            titleWithoutStartTime(event).let { if (event.done) "$DONE_MARK$it" else it },
             modifier = Modifier.alpha(barTextAlpha(event)),
             fontSize = 10.sp,
             lineHeight = 12.sp,

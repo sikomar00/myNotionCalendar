@@ -243,6 +243,11 @@ class MonthViewModel @Inject constructor(
         viewModelScope.launch { writer.update(event.pageId, EventChange(date = event.dateValue().shiftedDays(days))) }
     }
 
+    /** UX-16: 끌어 옮긴 일정을 원래 날짜로 되돌린다([event]는 옮기기 전 값). */
+    fun restoreDate(event: CalendarEvent) {
+        viewModelScope.launch { writer.update(event.pageId, EventChange(date = event.dateValue())) }
+    }
+
     fun acknowledgeConflicts() {
         viewModelScope.launch { conflicts.markAllSeen() }
     }

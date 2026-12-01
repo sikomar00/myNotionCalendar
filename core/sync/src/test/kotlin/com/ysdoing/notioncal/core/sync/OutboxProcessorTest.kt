@@ -328,6 +328,38 @@ class OutboxProcessorTest {
         assertEquals("고친 새 일정", db.eventDao().get(realId)!!.title)
     }
 
+    @Test
+    fun undoableTrashWaitsForItsWindowWithoutBlockingOtherPages() = runTest {
+        // UX-16: 되돌릴 수 있는 삭제는 보낼 시각 전에는 보내지 않고, 다른 일정의 쓰기는 그대로 나간다.
+        seeded()
+        assertTrue(writer.trash("p1", undoable = true))
+        writer.update("p2", EventChange(title = "운동 2"))
+
+        processor().process()
+        assertFalse(notion.pages.getValue("p1").inTrash)
+        assertEquals("운동 2", notion.pages.getValue("p2").title)
+        assertEquals(listOf("TRASH"), db.outboxDao().all().map { it.op })
+
+        // 되돌릴 시간이 지나면 보낸다.
+        now = now.plusMillis(EventWriter.TRASH_UNDO_WINDOW_MS)
+        processor().process()
+        assertTrue(notion.pages.getValue("p1").inTrash)
+        assertTrue(db.outboxDao().all().isEmpty())
+    }
+
+    @Test
+    fun undoneTrashIsNeverSentAndTheEventComesBack() = runTest {
+        seeded()
+        writer.trash("p1", undoable = true)
+        assertTrue(writer.undoTrash("p1"))
+
+        now = now.plusMillis(EventWriter.TRASH_UNDO_WINDOW_MS)
+        processor().process()
+        assertFalse(notion.pages.getValue("p1").inTrash)
+        assertEquals("영어 스터디", db.eventDao().get("p1")!!.title)
+        assertEquals(0, db.eventDao().get("p1")!!.pendingOps)
+    }
+
     // --- SY-08(Phase 10-1): 아웃박스 결함 3건. 각각 고치기 전에 실패하는 시험이다.
 
     @Test

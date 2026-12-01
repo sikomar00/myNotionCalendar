@@ -21,7 +21,7 @@ import com.ysdoing.notioncal.feature.quicksheet.QuickSheetStart
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DaySheet(start: QuickSheetStart, onDismiss: () -> Unit) {
+fun DaySheet(start: QuickSheetStart, onDismiss: () -> Unit, onTrashedUndo: (undo: () -> Unit) -> Unit = {}) {
     // 실기기에서 마지막 일정이 화면 아래(내비게이션 바 밑)에 걸렸다.
     // 1) 시트를 연 직후에는 그날 일정이 아직 로드되지 않아, 시트가 짧은 높이로 자리를 잡고 내용이 길어져도 올라오지
     //    않았다. → 높이를 화면의 85%로 고정해 처음부터 그 높이로 열고, 넘치는 일정은 시트 안에서 스크롤한다.
@@ -41,6 +41,7 @@ fun DaySheet(start: QuickSheetStart, onDismiss: () -> Unit) {
             bottomInset = navBottom,
             modifier = Modifier.fillMaxHeight(SHEET_HEIGHT),
             onDirtyChange = { guard.dirty = it },
+            onTrashedUndo = onTrashedUndo,
         )
     }
 }

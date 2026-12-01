@@ -95,8 +95,14 @@ class OutboxProcessor @Inject constructor(
             var retryError: NotionError? = null
             // 공유가 끊긴 DB의 작업은 이번 주기에 건너뛴다(그 DB 안의 순서는 지키고, 다른 DB의 쓰기는 계속 보낸다).
             val skippedSources = HashSet<String>()
+            // UX-16: 보낼 시각(nextAttemptAt)이 안 된 작업(되돌릴 수 있는 삭제)의 페이지는 이번 주기에 건너뛴다. 그 페이지의 뒤 작업도 순서를 지켜 함께 기다린다.
+            val waitingPages = HashSet<String>()
             while (true) {
-                val row = outbox.all().firstOrNull { it.dataSourceId !in skippedSources } ?: break
+                val row = outbox.all().firstOrNull { it.dataSourceId !in skippedSources && it.pageId !in waitingPages } ?: break
+                if (row.nextAttemptAt > clock.millis()) {
+                    waitingPages += row.pageId
+                    continue
+                }
                 val source = db.dataSourceDao().get(row.dataSourceId)
                 if (source == null) {
                     // 등록을 지운 DB의 작업은 보낼 곳이 없다.

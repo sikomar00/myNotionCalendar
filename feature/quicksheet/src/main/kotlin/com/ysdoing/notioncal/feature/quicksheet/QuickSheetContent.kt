@@ -29,6 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.heightIn
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ysdoing.notioncal.core.data.EditableEvent
 import com.ysdoing.notioncal.core.designsystem.rememberDiscardGuard
@@ -61,7 +65,10 @@ fun QuickSheetContent(
     bottomInset: Dp = 0.dp,
     /** ED-04: 편집·추가 중 저장하지 않은 내용이 있는지. 시트를 닫기 전에 '변경을 버릴까요?'를 묻는 데 쓴다. */
     onDirtyChange: (Boolean) -> Unit = {},
+    /** UX-16: 편집으로 연 시트에서 지워 시트가 닫힐 때 되돌리기를 시트 밖(달력 스낵바)에 맡긴다. 날짜 목록에서는 시트 안 줄로 보인다. */
+    onTrashedUndo: (undo: () -> Unit) -> Unit = {},
 ) {
+    val haptic = LocalHapticFeedback.current
     // 날짜 모드에서 일정을 누르면 같은 시트 안에서 편집으로 넘어가고, 뒤로 가면 목록으로 돌아온다.
     var editing by rememberSaveable { mutableStateOf((start as? QuickSheetStart.Edit)?.pageId) }
     // ED-04: 시트 안에서 편집을 떠날 때(뒤로 화살표, 적다 만 추가를 두고 다른 일정 열기)도 고친 내용이 있으면 먼저 묻는다.
@@ -105,10 +112,16 @@ fun QuickSheetContent(
             if (current != null) {
                 EventEditorForm(
                     item = current,
-                    onSave = { change -> viewModel.save(pageId, change, onSaved = back) },
+                    onSave = { change ->
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm) // UX-14
+                        viewModel.save(pageId, change, onSaved = back)
+                    },
                     onDelete = {
                         trashing = true
-                        viewModel.trash(pageId, onTrashed = back)
+                        viewModel.trash(pageId) { undo ->
+                            back()
+                            if (undo != null && start is QuickSheetStart.Edit) onTrashedUndo { viewModel.undoTrash(undo) }
+                        }
                     },
                     pinned = viewModel.isDdayPinned(pageId, pinnedIds),
                     onPinChange = { viewModel.setDdayPinned(pageId, it) },
@@ -122,7 +135,10 @@ fun QuickSheetContent(
                 Text(stringResource(R.string.qs_add_title), style = MaterialTheme.typography.titleLarge)
                 AddForm(
                     start.date, sources, defaultSource, autoFocus = autoFocus,
-                    onAdd = { viewModel.add(it, onAdded = onFinished) },
+                    onAdd = {
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm) // UX-14
+                        viewModel.add(it, onAdded = onFinished)
+                    },
                     onAddRepeated = { viewModel.addAll(it, onAdded = onFinished) },
                     onDirtyChange = reportDirty,
                 )
@@ -140,18 +156,49 @@ fun QuickSheetContent(
                 val weather = viewModel.dayWeather.collectAsStateWithLifecycle().value.on(start.date, DayWeather())
                 if (!weather.isEmpty) DayWeatherStrip(weather)
                 AddForm(
-                    start.date, sources, defaultSource, autoFocus = autoFocus, onAdd = { viewModel.add(it) }, onAddRepeated = { viewModel.addAll(it) },
+                    start.date, sources, defaultSource, autoFocus = autoFocus,
+                    onAdd = {
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm) // UX-14
+                        viewModel.add(it)
+                    },
+                    onAddRepeated = { viewModel.addAll(it) },
                     onDirtyChange = reportDirty,
                 )
                 HorizontalDivider()
+                // UX-16: 목록에서 연 일정을 지우고 돌아오면 목록 위에 되돌리기 줄.
+                viewModel.trashed.collectAsStateWithLifecycle().value?.let { undo ->
+                    UndoRow(stringResource(R.string.qs_trashed), onUndo = { viewModel.undoTrash(undo) })
+                }
                 DayList(
                     events = events,
-                    onToggle = { event, done -> viewModel.setDone(event.pageId, done) },
+                    onToggle = { event, done ->
+                        // UX-14: 완료는 확인, 완료 풀기는 끔 햅틱.
+                        haptic.performHapticFeedback(if (done) HapticFeedbackType.Confirm else HapticFeedbackType.ToggleOff)
+                        viewModel.setDone(event.pageId, done)
+                    },
                     onOpen = { event -> leave { editing = event.pageId } },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             is QuickSheetStart.Edit -> Unit // 위에서 처리
+        }
+    }
+}
+
+/** UX-16: 되돌리기 줄(스낵바와 같은 모양, 시트 안이라 스낵바 자리 대신 목록 위에 둔다). */
+@Composable
+private fun UndoRow(message: String, onUndo: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            TextButton(onClick = onUndo, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.qs_undo), color = MaterialTheme.colorScheme.inversePrimary)
+            }
         }
     }
 }

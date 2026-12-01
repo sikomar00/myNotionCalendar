@@ -77,8 +77,13 @@ class EventWriter @Inject constructor(
     /** WI-03 */
     suspend fun setDone(pageId: String, done: Boolean) = update(pageId, EventChange(done = done))
 
-    /** NS-04: 노션에서는 휴지통 이동만 한다. 아직 생성되지 않은 일정이면 생성 작업까지 지운다. */
-    suspend fun trash(tempOrRealId: String) {
+    /**
+     * NS-04: 노션에서는 휴지통 이동만 한다. 아직 생성되지 않은 일정이면 생성 작업까지 지운다.
+     * UX-16: [undoable]이면 휴지통 작업을 [TRASH_UNDO_WINDOW_MS] 동안 보내지 않아 [undoTrash]로 되돌릴 수 있다.
+     * 되돌릴 수 있게 쌓였으면 true(임시 id 일정은 생성 작업을 지운 것이라 되돌리지 않는다).
+     */
+    suspend fun trash(tempOrRealId: String, undoable: Boolean = false): Boolean {
+        var delayed = false
         val trashed = db.withTransaction {
             val pageId = CreatedPageIds.resolve(tempOrRealId) // update와 같은 까닭으로 거래 안에서 푼다
             val current = events.get(pageId) ?: return@withTransaction false
@@ -87,16 +92,43 @@ class EventWriter @Inject constructor(
                 cancelCreate(pageId)
             } else {
                 val snapshot = OutboxJson.encodeToString(EventSnapshot.serializer(), current.snapshot())
+                delayed = undoable
                 outbox.insert(
                     OutboxEntity(
                         pageId = pageId, dataSourceId = current.dataSourceId, op = OutboxOp.TRASH.name, changes = "{}",
                         baseValues = snapshot, baseLastEdited = current.lastEditedTime, createdAt = clock.millis(),
+                        nextAttemptAt = if (undoable) clock.millis() + TRASH_UNDO_WINDOW_MS else 0,
                     ),
                 )
             }
             true
         }
         if (trashed) afterWrite()
+        // 처리기는 시각이 안 된 작업을 건너뛰므로(OutboxProcessor) 되돌릴 시간이 끝날 때 다시 깨운다.
+        if (delayed) outboxRequester.requestAfter(TRASH_UNDO_WINDOW_MS)
+        return delayed
+    }
+
+    /**
+     * UX-16: [trash]로 지운 일정을 되살린다. 휴지통 작업이 아직 보낼 시각 전([UNDO_MARGIN_MS] 여유)일 때만 되돌린다 —
+     * 처리기는 보낼 시각이 된 작업만 고르므로 이 조건이면 이미 보냈거나 보내는 중일 수 없다. 되살렸으면 true.
+     */
+    suspend fun undoTrash(tempOrRealId: String): Boolean {
+        val restored = db.withTransaction {
+            val pageId = CreatedPageIds.resolve(tempOrRealId)
+            val row = outbox.all().lastOrNull { it.pageId == pageId && it.op == OutboxOp.TRASH.name }
+                ?: return@withTransaction false
+            if (row.nextAttemptAt <= clock.millis() + UNDO_MARGIN_MS) return@withTransaction false
+            val snapshot = row.baseValues
+                ?.let { runCatching { OutboxJson.decodeFromString(EventSnapshot.serializer(), it) }.getOrNull() }
+                ?: return@withTransaction false
+            outbox.delete(row.id)
+            val pending = outbox.all().count { it.pageId == pageId }
+            events.upsert(listOf(snapshot.toEntity().copy(pendingOps = pending)))
+            true
+        }
+        if (restored) widgetRefresher.requestUpdate()
+        return restored
     }
 
     /**
@@ -128,6 +160,12 @@ class EventWriter @Inject constructor(
 
     companion object {
         const val TEMP_PREFIX = "local-"
+
+        /** UX-16: 앱에서 지운 일정을 노션에 보내기 전 기다리는 시간(스낵바 4초 + 여유). */
+        const val TRASH_UNDO_WINDOW_MS = 6_000L
+
+        /** 되돌리기를 받아 줄 마지막 여유: 보낼 시각까지 이보다 적게 남았으면 되돌리지 않는다. */
+        const val UNDO_MARGIN_MS = 500L
     }
 }
 

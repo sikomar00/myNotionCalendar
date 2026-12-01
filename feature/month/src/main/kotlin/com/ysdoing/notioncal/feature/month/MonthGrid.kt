@@ -67,6 +67,8 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import com.ysdoing.notioncal.core.designsystem.WeatherBadge
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 
 @Immutable
 data class MonthGridState(
@@ -109,6 +111,7 @@ fun MonthGrid(
 ) {
     val start = gridStart(state.month, state.weekStart)
     var drag by remember { mutableStateOf<GridDrag?>(null) }
+    val haptic = LocalHapticFeedback.current
     var headerHeight by remember { mutableIntStateOf(0) }
     // 주차 열을 켜면 그리드 좌표(칸 계산·끌기)가 열 폭만큼 오른쪽으로 밀린다.
     val gutter = if (state.showWeekNumbers) weekGutterWidth() else 0.dp
@@ -141,8 +144,16 @@ fun MonthGrid(
                         onDayClick = onDayClick,
                         drag = drag,
                         toGrid = { local -> Offset(gutterPx + local.x, headerHeight + week * weekHeight + local.y) },
-                        onDragStart = { event, origin, position -> drag = GridDrag(event, origin, position, dateAt(position)) },
-                        onDragMove = { position -> drag = drag?.copy(position = position, target = dateAt(position)) },
+                        onDragStart = { event, origin, position ->
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress) // UX-14: 끌기 시작
+                            drag = GridDrag(event, origin, position, dateAt(position))
+                        },
+                        onDragMove = { position ->
+                            val target = dateAt(position)
+                            // UX-14: 다른 날짜 칸으로 넘어갈 때마다 짧게.
+                            if (drag != null && drag?.target != target) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            drag = drag?.copy(position = position, target = target)
+                        },
                         onDragEnd = {
                             drag?.let { d -> if (d.days != 0L) onMove(d.event, d.days) }
                             drag = null

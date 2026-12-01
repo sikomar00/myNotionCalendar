@@ -160,4 +160,46 @@ class EventWriterTest {
         val snapshot = OutboxJson.decodeFromString(EventSnapshot.serializer(), db.outboxDao().all().single().baseValues!!)
         assertEquals("habit-meditate", snapshot.toEntity().linkPageId)
     }
+
+    @Test
+    fun undoableTrashCanBeUndoneOnlyInsideItsWindow() = runTest {
+        // UX-16: 휴지통 작업을 늦춰 쌓고, 그 사이에는 되살린다. 보낼 시각에 가까우면 되돌리지 않는다.
+        var now = Instant.parse("2026-10-13T03:00:00Z")
+        val clock = object : Clock() {
+            override fun getZone() = ZoneOffset.UTC
+            override fun withZone(zone: java.time.ZoneId?): Clock = this
+            override fun instant(): Instant = now
+        }
+        val delayed = mutableListOf<Long>()
+        val requester = object : OutboxRequester {
+            override fun request() = Unit
+            override fun requestAfter(delayMs: Long) { delayed += delayMs }
+        }
+        val writer = EventWriter(db, clock, WidgetRefresher.None, requester)
+        seed()
+
+        assertTrue(writer.trash("p1", undoable = true))
+        assertNull(db.eventDao().get("p1"))
+        assertEquals(now.toEpochMilli() + EventWriter.TRASH_UNDO_WINDOW_MS, db.outboxDao().all().single().nextAttemptAt)
+        assertEquals(listOf(EventWriter.TRASH_UNDO_WINDOW_MS), delayed)
+
+        assertTrue(writer.undoTrash("p1"))
+        assertEquals("영어 스터디", db.eventDao().get("p1")!!.title)
+        assertTrue(db.outboxDao().all().isEmpty())
+
+        writer.trash("p1", undoable = true)
+        now = now.plusMillis(EventWriter.TRASH_UNDO_WINDOW_MS - EventWriter.UNDO_MARGIN_MS)
+        assertFalse(writer.undoTrash("p1"))
+        assertNull(db.eventDao().get("p1"))
+    }
+
+    @Test
+    fun plainTrashAndUnsentCreatesAreNotUndoable() = runTest {
+        seed()
+        val temp = writer.create("ds", "새 일정", DateValue.allDay(LocalDate.of(2026, 10, 20)))
+        assertFalse(writer.trash(temp, undoable = true))
+        assertFalse(writer.trash("p1"))
+        assertEquals(0L, db.outboxDao().all().single().nextAttemptAt)
+        assertFalse(writer.undoTrash("p1"))
+    }
 }

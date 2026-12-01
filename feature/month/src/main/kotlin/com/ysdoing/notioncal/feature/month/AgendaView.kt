@@ -52,10 +52,13 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import com.ysdoing.notioncal.core.data.calendar.DONE_MARK
+import com.ysdoing.notioncal.core.data.calendar.titleWithoutStartTime
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.heightIn
 import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.Dp
 
 private val agendaTime = DateTimeFormatter.ofPattern("H:mm")
 
@@ -83,6 +86,8 @@ fun AgendaView(
     holidays: (from: LocalDate, to: LocalDate) -> StateFlow<Map<LocalDate, String>> = { _, _ -> MutableStateFlow(emptyMap()) },
     /** WX-03 날짜 머리의 아이콘 + 최고·최저. */
     weather: MonthWeather = MonthWeather(),
+    /** AX-10: 목록 끝 여백(떠 있는 + 버튼이 마지막 줄을 가리지 않게). */
+    bottomPadding: Dp = 0.dp,
 ) {
     var anchor by remember { mutableStateOf(initialFocus) }
     LaunchedEffect(jump) { jump?.let { anchor = it.date } }
@@ -125,7 +130,7 @@ fun AgendaView(
                 if (last != null && last >= shown.size - 3 && until < anchor.plusYears(MAX_AHEAD_YEARS)) until = until.plusMonths(3)
             }
     }
-    LazyColumn(modifier.fillMaxSize(), state = listState) {
+    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = bottomPadding)) {
         items(days.orEmpty(), key = { it.date.toEpochDay() }) { day ->
             AgendaDayRow(day, today, holidayNames[day.date], onDayClick, onEventClick, textScale, weather)
         }
@@ -216,7 +221,8 @@ private fun AgendaEventRow(event: CalendarEvent, continues: Boolean, onEventClic
         // EX-11 강조 일정은 제목을 일정 색 칸에 대비되는 굵은 글자로.
         Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
             Text(
-                event.title,
+                // AX-10: 오른쪽에 시각을 보이면 제목 앞의 같은 시각은 뺀다.
+                if (event.isMultiDay) event.title else titleWithoutStartTime(event),
                 modifier = Modifier.emphasisPill(event).alpha(barTextAlpha(event)),
                 fontSize = scaled(15.sp, textScale),
                 maxLines = 1,

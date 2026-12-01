@@ -44,4 +44,24 @@ class ChipLabelTest {
         assertEquals("✓8:30 회의", chipLabel(event("2026-10-12T23:30:00Z").copy(done = true), continuesBefore = false))
         assertEquals("✓회의", chipLabel(event(null).copy(done = true), continuesBefore = true))
     }
+
+    @Test
+    fun leadingStartTimeInTitleIsNotRepeated() {
+        val at14 = event("2026-10-13T05:00:00Z") // 서울 14:00
+        assertEquals("14:00 AICA", chipLabel(at14.copy(title = "1400 AICA"), continuesBefore = false))
+        assertEquals("AICA", titleWithoutStartTime(at14.copy(title = "14:00 AICA")))
+        assertEquals("AICA", titleWithoutStartTime(at14.copy(title = "1400~1500 AICA")))
+        assertEquals("AICA", titleWithoutStartTime(at14.copy(title = "14:00-15:00AICA")))
+    }
+
+    @Test
+    fun otherNumbersInTitleStay() {
+        val at14 = event("2026-10-13T05:00:00Z")
+        assertEquals("1500 AICA", titleWithoutStartTime(at14.copy(title = "1500 AICA"))) // 시작 시각과 다름
+        assertEquals("14000원 결제", titleWithoutStartTime(at14.copy(title = "14000원 결제")))
+        assertEquals("1400", titleWithoutStartTime(at14.copy(title = "1400"))) // 빼면 빈 제목
+        assertEquals("1400 AICA", titleWithoutStartTime(event(null).copy(title = "1400 AICA"))) // 종일
+        // 이어진 막대처럼 시각을 앞에 붙이지 않을 때는 제목을 그대로 둔다.
+        assertEquals("1400 AICA", chipLabel(at14.copy(title = "1400 AICA"), continuesBefore = true))
+    }
 }

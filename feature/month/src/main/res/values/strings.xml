@@ -76,4 +76,7 @@
     <string name="month_day_holiday_a11y">%1$d월 %2$d일, %3$s, 일정 %4$d개</string>
     <string name="month_issue_untitled">(제목 없음)</string>
     <string name="month_weather_credit">날씨: Open-Meteo</string>
+    <string name="month_undo">되돌리기</string>
+    <string name="month_trashed">일정을 휴지통으로 옮겼어요</string>
+    <string name="month_moved">일정을 옮겼어요</string>
 </resources>
