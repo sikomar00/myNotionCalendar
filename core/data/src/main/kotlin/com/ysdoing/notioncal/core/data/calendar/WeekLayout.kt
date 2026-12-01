@@ -24,10 +24,12 @@ data class WeekLayoutResult(
 )
 
 /**
- * MV-02 주 단위 배치.
- * 1. 여러 날 일정을 먼저 시작일 → 긴 순서로 가장 낮은 빈 줄에 놓고, 하루 일정은 받은 순서(DB·정렬 키·시간)대로 채운다.
- * 2. 칸에 [maxLanes]줄이 넘치면 그 칸의 마지막 줄을 +N 자리로 비운다. 막대가 걸친 어느 칸에서든 자리를 못 얻으면
- *    막대 전체를 숨기고, 걸친 모든 칸의 +N에 센다. 그래서 일정이 화면에서 빠지거나 겹치는 경우가 없다.
+ * MV-02 주 단위 배치. WS-02: 칸의 여백만큼 보여 주고, 넘칠 때만 +N.
+ * 1. 칸마다 쓸 수 있는 줄 수를 정한다. 그 칸의 일정이 [maxLanes]개 이하면 [maxLanes]줄을 모두 쓰고,
+ *    넘치면 마지막 줄을 +N 자리로 비운다. 그래서 자리가 남는 칸에는 +N이 붙지 않는다.
+ * 2. 여러 날 일정을 먼저 시작일 → 긴 순서로, 하루 일정은 받은 순서(DB·정렬 키·시간)대로 가장 낮은 빈 줄에 놓는다.
+ *    여러 날 막대는 걸친 칸 전부에서 같은 줄이 비면 한 막대로 놓고, 아니면 칸마다 빈 줄을 찾아 여러 토막으로 나눈다.
+ *    자리가 없는 칸에서만 빠지고(+N에 셈) 나머지 칸에는 그려진다. 일정이 화면에서 빠지거나 겹치는 경우가 없다.
  *
  * [days]는 한 줄의 칸 수다. 월·위젯은 7, 시간표 보기(MV-06)의 종일 줄은 7 또는 3이다.
  */
@@ -40,50 +42,55 @@ object WeekLayout {
             .sortedWith(compareBy<CalendarEvent> { it.startDate }.thenByDescending { ChronoUnit.DAYS.between(it.startDate, it.lastDate) }) +
             inWeek.filterNot { it.isMultiDay }
 
-        // 1단계: 줄 제한 없이 배치
-        val occupied = mutableListOf<BooleanArray>()
-        val all = ordered.map { event ->
-            val start = maxOf(0, ChronoUnit.DAYS.between(weekStart, event.startDate).toInt())
-            val end = minOf(last, ChronoUnit.DAYS.between(weekStart, event.lastDate).toInt())
-            var lane = occupied.indexOfFirst { row -> (start..end).none { row[it] } }
-            if (lane < 0) {
-                occupied += BooleanArray(days)
-                lane = occupied.lastIndex
-            }
-            (start..end).forEach { occupied[lane][it] = true }
-            PlacedEvent(
-                event = event,
-                startCol = start,
-                span = end - start + 1,
-                lane = lane,
-                continuesBefore = event.startDate.isBefore(weekStart),
-                continuesAfter = event.lastDate.isAfter(weekEnd),
-            )
-        }
-
-        // 2단계: 칸별 허용 줄 수를 줄여 가며 숨길 일정을 정한다(줄어들기만 하므로 반드시 끝난다).
         val lanes = maxLanes.coerceAtLeast(1)
-        val limit = IntArray(days) { col -> if (all.count { it.covers(col) } > lanes) lanes - 1 else lanes }
-        var visible: List<PlacedEvent>
-        while (true) {
-            visible = all.filter { p -> p.cols().all { p.lane < limit[it] } }
-            var changed = false
-            for (col in 0..last) {
-                val hiddenHere = all.count { it.covers(col) } - visible.count { it.covers(col) }
-                if (hiddenHere > 0 && limit[col] == lanes) {
-                    limit[col] = lanes - 1
-                    changed = true
-                }
-            }
-            if (!changed) break
-        }
+        fun startOf(event: CalendarEvent) = maxOf(0, ChronoUnit.DAYS.between(weekStart, event.startDate).toInt())
+        fun endOf(event: CalendarEvent) = minOf(last, ChronoUnit.DAYS.between(weekStart, event.lastDate).toInt())
+        val total = IntArray(days)
+        ordered.forEach { event -> (startOf(event)..endOf(event)).forEach { total[it]++ } }
+        val capacity = IntArray(days) { col -> if (total[col] > lanes) lanes - 1 else lanes }
 
-        val hidden = IntArray(days) { col -> all.count { it.covers(col) } - visible.count { it.covers(col) } }
-        val overflowLane = IntArray(days) { col -> if (hidden[col] > 0) limit[col] else -1 }
-        return WeekLayoutResult(visible, hidden, overflowLane)
+        val occupied = Array(lanes) { BooleanArray(days) }
+        fun free(lane: Int, col: Int) = lane < capacity[col] && !occupied[lane][col]
+        val hidden = IntArray(days)
+        val placed = mutableListOf<PlacedEvent>()
+        for (event in ordered) {
+            val start = startOf(event)
+            val end = endOf(event)
+            // 걸친 칸 전부에서 같은 줄이 비면 한 막대로, 아니면 칸마다 빈 줄을 따라 토막을 낸다.
+            val whole = (0 until lanes).firstOrNull { lane -> (start..end).all { free(lane, it) } }
+            val pieces = if (whole != null) listOf(Triple(start, end, whole)) else splitIntoPieces(start, end, lanes, ::free)
+            pieces.forEach { (from, to, lane) ->
+                (from..to).forEach { occupied[lane][it] = true }
+                placed += PlacedEvent(
+                    event = event,
+                    startCol = from,
+                    span = to - from + 1,
+                    lane = lane,
+                    continuesBefore = from > start || event.startDate.isBefore(weekStart),
+                    continuesAfter = to < end || event.lastDate.isAfter(weekEnd),
+                )
+            }
+            (start..end).filter { col -> pieces.none { col in it.first..it.second } }.forEach { hidden[it]++ }
+        }
+        val overflowLane = IntArray(days) { col -> if (hidden[col] > 0) capacity[col] else -1 }
+        return WeekLayoutResult(placed, hidden, overflowLane)
     }
 
-    private fun PlacedEvent.cols() = startCol until startCol + span
-
-    private fun PlacedEvent.covers(col: Int) = col in cols()
+    /** 칸마다 가장 낮은 빈 줄을 찾아, 같은 줄이 이어지는 칸끼리 한 토막(시작 칸, 끝 칸, 줄)으로 묶는다. 빈 줄이 없는 칸은 건너뛴다. */
+    private fun splitIntoPieces(start: Int, end: Int, lanes: Int, free: (Int, Int) -> Boolean): List<Triple<Int, Int, Int>> {
+        val pieces = mutableListOf<Triple<Int, Int, Int>>()
+        var col = start
+        while (col <= end) {
+            val lane = (0 until lanes).firstOrNull { free(it, col) }
+            if (lane == null) {
+                col++
+                continue
+            }
+            var to = col
+            while (to + 1 <= end && free(lane, to + 1)) to++
+            pieces += Triple(col, to, lane)
+            col = to + 1
+        }
+        return pieces
+    }
 }
