@@ -11,6 +11,7 @@ import com.ysdoing.notioncal.quickadd.QuickAdd
 import com.ysdoing.notioncal.settings.AllRoute
 import com.ysdoing.notioncal.status.AppStatus
 import com.ysdoing.notioncal.status.StatusActions
+import com.ysdoing.notioncal.onboarding.OnboardingRoute
 import com.ysdoing.notioncal.widget.viewAddIntent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +50,9 @@ private object Routes {
     const val RECIPES = "settings/recipes"
 
     /** NS-09 다시 연결: 그 DB의 링크(ID)와 data source를 미리 채운다. */
+    const val ONBOARDING = "onboarding"
+    const val PICK = "settings/pick/{db}/{ds}"
+    fun pick(databaseId: String, dataSourceId: String) = "settings/pick/$databaseId/$dataSourceId"
     const val RECONNECT = "settings/add/{db}/{ds}"
     fun reconnect(databaseId: String, dataSourceId: String) = "settings/add/$databaseId/$dataSourceId"
     const val DIAGNOSTICS = "diagnostics"
@@ -129,7 +133,16 @@ fun NotionCalNavHost(
                 onOpenDatabase = { nav.navigate(settingsRoute(SettingsTab.DATABASE)) { launchSingleTop = true } },
                 onOpenSettings = { nav.navigate(settingsRoute()) { launchSingleTop = true } },
                 onReconnect = { db, ds -> nav.navigate(Routes.reconnect(db, ds)) { launchSingleTop = true } },
+                onStartOnboarding = { nav.navigate(Routes.ONBOARDING) { launchSingleTop = true } },
             )
+            // AX-06: 처음 실행(데이터베이스가 없고 온보딩을 끝내지 않음)이면 처음 설정을 한 번 연다.
+            var onboardingChecked by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                if (!onboardingChecked) {
+                    onboardingChecked = true
+                    if (home.shouldOnboard()) nav.navigate(Routes.ONBOARDING) { launchSingleTop = true }
+                }
+            }
             val openDatabase = status.onOpenDatabase
             var addEvent by rememberSaveable { mutableStateOf(false) }
             var pickingView by rememberSaveable { mutableStateOf(false) }
@@ -218,6 +231,7 @@ fun NotionCalNavHost(
                 onOpenDiagnostics = { nav.navigate(Routes.DIAGNOSTICS) { launchSingleTop = true } },
                 onOpenDday = { nav.navigate(Routes.DDAY) { launchSingleTop = true } },
                 onReconnect = { db, ds -> nav.navigate(Routes.reconnect(db, ds)) { launchSingleTop = true } },
+                onStartOnboarding = { nav.navigate(Routes.ONBOARDING) { launchSingleTop = true } },
             )
         }
         composable(Routes.VIEWER) {
@@ -234,6 +248,18 @@ fun NotionCalNavHost(
         }
         composable(Routes.ADD_DATABASE) {
             AddDatabaseRoute(onDone = { nav.popBackStack() })
+        }
+        composable(Routes.ONBOARDING) {
+            OnboardingRoute(
+                onPickDatabase = { database -> nav.navigate(Routes.pick(database.databaseId, database.dataSourceId)) { launchSingleTop = true } },
+                onAddByLink = { nav.navigate(Routes.ADD_DATABASE) { launchSingleTop = true } },
+                onDone = { if (!nav.popBackStack(Routes.MONTH, inclusive = false)) nav.navigate(Routes.MONTH) { popUpTo(nav.graph.id) { inclusive = true } } },
+            )
+        }
+        composable(Routes.PICK) { entry ->
+            val db = entry.arguments?.getString("db")
+            val ds = entry.arguments?.getString("ds")
+            AddDatabaseRoute(onDone = { nav.popBackStack() }, preselect = if (db != null && ds != null) db to ds else null)
         }
         composable(Routes.RECONNECT) { entry ->
             val db = entry.arguments?.getString("db")

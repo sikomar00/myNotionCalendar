@@ -204,7 +204,7 @@ internal object HabitSession {
             deps.habits().observeBoard(today)
         }
         val weekStart by remember { deps.settings().settings }.collectAsState(null)
-        val sync by remember { WidgetSync.observe(deps.syncStatus()) }.collectAsState(WidgetSync())
+        val sync by remember { WidgetSync.observe(deps.syncStatus(), deps.syncRequester().isSyncing) }.collectAsState(WidgetSync())
         HabitWidgetContent(HabitWidgetState(board, config, weekStart?.weekStart ?: initial.weekStart, sync), fontScale, framed, showHeader)
     }
 }

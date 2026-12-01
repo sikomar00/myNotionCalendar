@@ -33,6 +33,7 @@
     <string name="widget_open_app">앱 열기</string>
     <string name="widget_last_sync">마지막 동기화 %1$s</string>
     <string name="widget_sync_error_short">동기화 오류</string>
+    <string name="widget_syncing">맞추는 중…</string>
     <string name="widget_sync_error">노션과 맞추지 못했어요. 누르면 앱을 열어요</string>
     <string name="widget_more">+%1$d</string>
     <string name="habit_widget_label">노션 습관</string>
@@ -103,11 +104,11 @@
     <string name="widget_config_tab_all_note">습관 탭은 이 설정만 따라요.</string>
     <string name="widget_config_tab_calendar">일정 탭</string>
     <string name="widget_config_tab_ledger">가계부 탭</string>
-    <string name="dday_small_widget_label">디데이(1칸)</string>
+    <string name="dday_small_widget_label">노션 디데이(1칸)</string>
     <string name="dday_small_widget_description">고정한 디데이 하나를 크게 보여 줘요</string>
-    <string name="dday_wide_widget_label">디데이(2칸)</string>
+    <string name="dday_wide_widget_label">노션 디데이(2칸)</string>
     <string name="dday_wide_widget_description">고정한 디데이 하나와 제목·날짜를 보여 줘요</string>
-    <string name="dday_list_widget_label">디데이 목록</string>
+    <string name="dday_list_widget_label">노션 디데이 목록</string>
     <string name="dday_list_widget_description">고정한 디데이를 가까운 순서로 보여 줘요</string>
     <string name="dday_widget_title">디데이</string>
     <string name="dday_widget_add">디데이 고정하기</string>
@@ -118,7 +119,7 @@
     <string name="widget_config_dday">보여 줄 디데이</string>
     <string name="widget_config_dday_nearest">가장 가까운 디데이</string>
     <string name="widget_config_dday_none">고정한 디데이가 없어요. 앱의 설정 → 디데이에서 고정해 주세요.</string>
-    <string name="book_widget_label">책 갤러리</string>
+    <string name="book_widget_label">노션 책 갤러리</string>
     <string name="book_widget_description">노션에서 읽는 중인 책의 표지와 읽은 비율을 보여 줘요. 표지를 누르면 그 노션 페이지가 열려요</string>
     <string name="book_widget_empty">읽는 중인 책이 없어요</string>
     <string name="book_widget_tile_progress">%1$s, %2$d%% 읽음</string>
@@ -148,7 +149,7 @@
     <string name="layout_merged_date_default">보기의 기본 날짜 속성</string>
     <string name="layout_merged_color">일정 색</string>
     <string name="layout_merged_title">합친 달력</string>
-    <string name="layout_merged_header_description">합친 달력: %1$s, 눌러서 새로고침</string>
+    <string name="layout_merged_header_description">합친 달력: %1$s, 눌러서 앱 열기</string>
     <string name="layout_config_order_merged">합칠 보기 순서와 색(같은 날은 앞 보기가 먼저)</string>
     <string name="layout_tiles_too_small">위젯을 키우면 숫자 칸이 보여요</string>
     <string name="view_timeline_bar_range">%1$d/%2$d – %3$d/%4$d</string>
@@ -238,7 +239,7 @@
     <string name="layout_tile_description">%1$s %2$s, 눌러서 보기 열기</string>
     <string name="layout_tile_description_note">%1$s %2$s, %3$s, 눌러서 보기 열기</string>
     <string name="view_widget_description">노션에서 만든 보기(필터·정렬·보이는 속성)를 그대로 보여 줘요. 체크박스·상태·선택은 눌러서 바꾸고, +로 새 항목을 만들 수 있어요</string>
-    <string name="view_widget_header_description">%1$s, 새로고침</string>
+    <string name="view_widget_header_description">%1$s, 눌러서 앱에서 보기</string>
     <string name="view_widget_cell_checked">%1$s, %2$s 체크됨, 눌러서 해제</string>
     <string name="view_widget_cell_unchecked">%1$s, %2$s 체크 안 됨, 눌러서 체크</string>
     <string name="view_widget_cell_choose">%1$s, %2$s %3$s, 눌러서 고르기</string>

@@ -46,6 +46,7 @@ import com.ysdoing.notioncal.core.data.APP_ZONE
 import com.ysdoing.notioncal.core.data.SyncStatusRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.distinctUntilChanged
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -88,11 +89,21 @@ internal fun List<CalendarEvent>.shownIn(config: WidgetConfig): List<CalendarEve
  * WG-07 위젯 머리줄의 동기화 상태. [lastSuccessAt]은 마지막 성공 시각(ms), [failed]는 마지막 동기화가 실패했는지.
  * 실패해도 일정은 캐시 그대로 그린다(PF-05). 자세한 안내는 앱 배너가 맡는다.
  */
-data class WidgetSync(val lastSuccessAt: Long? = null, val failed: Boolean = false) {
+data class WidgetSync(val lastSuccessAt: Long? = null, val failed: Boolean = false, val syncing: Boolean = false) {
+    /** 머리 부제로 알릴 것이 있는지(맞추는 중이거나 실패). */
+    val hasSubtitle: Boolean get() = syncing || failed
+
+    /** AX-09·WT-2: 새로고침을 누르면 '맞추는 중…', 끝나면 시각(또는 실패 글자)으로 돌아온다. */
+    fun subtitle(context: Context): String? = when {
+        syncing -> context.getString(R.string.widget_syncing)
+        failed -> context.getString(R.string.widget_sync_error_short)
+        else -> null
+    }
+
     companion object {
-        fun observe(repo: SyncStatusRepository): Flow<WidgetSync> =
-            combine(repo.latest, repo.latestSuccess) { latest, success ->
-                WidgetSync(lastSuccessAt = success?.at, failed = latest != null && latest.result != "OK")
+        fun observe(repo: SyncStatusRepository, syncing: Flow<Boolean> = flowOf(false)): Flow<WidgetSync> =
+            combine(repo.latest, repo.latestSuccess, syncing) { latest, success, busy ->
+                WidgetSync(lastSuccessAt = success?.at, failed = latest != null && latest.result != "OK", syncing = busy)
             }.distinctUntilChanged()
     }
 }
@@ -221,6 +232,15 @@ private val syncDateFormat = DateTimeFormatter.ofPattern("M/d")
 internal fun SyncBadge(sync: WidgetSync, today: LocalDate, fontSp: Float, palette: WidgetPalette, showTime: Boolean) {
     val context = LocalContext.current
     val at = sync.lastSuccessAt?.let { Instant.ofEpochMilli(it).atZone(APP_ZONE) }
+    if (showTime && sync.syncing) {
+        Text(
+            text = context.getString(R.string.widget_syncing),
+            modifier = GlanceModifier.padding(start = 6.dp).semantics { testTag = "syncTime" },
+            style = TextStyle(color = palette.subtle, fontSize = fontSp.sp),
+            maxLines = 1,
+        )
+        return
+    }
     if (showTime && at != null) {
         val text = if (at.toLocalDate() == today) at.format(syncTodayFormat) else at.format(syncDateFormat)
         Text(

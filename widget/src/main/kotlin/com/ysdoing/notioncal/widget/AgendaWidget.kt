@@ -79,13 +79,13 @@ class AgendaWidget : GlanceAppWidget() {
         val initialToday = LocalDate.now(APP_ZONE)
         val initialConfig = deps.widgetConfigs().get(appWidgetId)
         val initialEvents = deps.events().observeRange(initialToday, lastDay(initialToday)).first()
-        val initialSync = WidgetSync.observe(deps.syncStatus()).first()
+        val initialSync = WidgetSync.observe(deps.syncStatus(), deps.syncRequester().isSyncing).first()
         val initialHolidays = deps.holidays().observe(initialToday, lastDay(initialToday)).first()
 
         provideContent {
             val config by remember { deps.widgetConfigs().observe(appWidgetId) }.collectAsState(initialConfig)
             val fontScale by SystemFontScale.flow.collectAsState()
-            val sync by remember { WidgetSync.observe(deps.syncStatus()) }.collectAsState(initialSync)
+            val sync by remember { WidgetSync.observe(deps.syncStatus(), deps.syncRequester().isSyncing) }.collectAsState(initialSync)
             // 그릴 때마다 오늘을 다시 계산한다(PRD §7-4). 자정에 살아 있는 세션도 다시 그리게 관찰하는 오늘(WidgetToday).
             val today = widgetToday()
             val events = rememberLatest(today, if (today == initialToday) initialEvents else emptyList()) { deps.events().observeRange(today, lastDay(today)) }
@@ -198,13 +198,12 @@ fun AgendaWidgetContent(
 private fun AgendaHeader(state: AgendaUiState, metrics: AgendaMetrics, palette: WidgetPalette) {
     val context = LocalContext.current
     val today = state.today
-    val failed = state.sync.failed
-    val height = if (failed) metrics.headerWithSub else metrics.headerHeight
+    val height = if (state.sync.hasSubtitle) metrics.headerWithSub else metrics.headerHeight
     WidgetHeader(
         icon = R.drawable.ic_widget_calendar,
         title = context.getString(R.string.agenda_widget_title, today.monthValue, today.dayOfMonth, today.dayOfWeek.getDisplayName(JavaTextStyle.SHORT, Locale.KOREAN)),
         // 실패는 색 점이 아니라 글자로 알린다(WS-3, A11Y-03). 실패해도 일정은 캐시 그대로 그린다(PF-05).
-        subtitle = if (failed) context.getString(R.string.widget_sync_error_short) else null,
+        subtitle = state.sync.subtitle(context),
         palette = palette,
         height = height,
         titleSp = metrics.headerFontSp,

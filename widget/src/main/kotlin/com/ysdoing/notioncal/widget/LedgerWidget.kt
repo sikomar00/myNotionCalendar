@@ -203,7 +203,7 @@ internal object LedgerSession {
         // 그릴 때마다 오늘을 다시 계산한다(PRD §7-4). 자정에 살아 있는 세션도 다시 그리게 관찰하는 오늘(WidgetToday).
         val today = widgetToday()
         val board = rememberLatest(today, initial.board) { deps.ledger().observeBoard(YearMonth.from(today), today) }
-        val sync by remember { WidgetSync.observe(deps.syncStatus()) }.collectAsState(WidgetSync())
+        val sync by remember { WidgetSync.observe(deps.syncStatus(), deps.syncRequester().isSyncing) }.collectAsState(WidgetSync())
         val days = drawnDays(board)
         val holidays = rememberLatest(days, initial.holidays) { deps.holidays().observe(days.first, days.second) }
         LedgerWidgetContent(LedgerWidgetState(board, config, sync, holidays), fontScale, framed)

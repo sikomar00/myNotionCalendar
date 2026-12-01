@@ -32,4 +32,14 @@ class AddDatabaseKindTest {
         assertEquals("생활비", pickBudgetGroup(listOf("생활비"), null))
         assertEquals(LedgerRules.ALL_GROUP, pickBudgetGroup(null, "식비"))
     }
+
+    @Test
+    fun aNewDatabaseKindIsGuessedFromItsName() {
+        // AX-06: 이름이 그 종류처럼 보이고 그 종류로 쓸 속성이 있을 때만 바꾼다.
+        assertEquals(AddKind.HABIT_LOG, guessKind("✅ 습관 기록", canHabitLog = true, canLedger = false))
+        assertEquals(AddKind.LEDGER, guessKind("거래내역", canHabitLog = true, canLedger = true))
+        assertEquals(AddKind.LEDGER, guessKind("2026 가계부", canHabitLog = false, canLedger = true))
+        assertEquals(AddKind.CALENDAR, guessKind("습관 기록", canHabitLog = false, canLedger = false))
+        assertEquals(AddKind.CALENDAR, guessKind("Calendar", canHabitLog = true, canLedger = true))
+    }
 }

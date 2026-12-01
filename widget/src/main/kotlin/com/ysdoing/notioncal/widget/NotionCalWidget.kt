@@ -40,7 +40,7 @@ internal object MonthSession {
             settings = settings,
             month = month,
             events = deps.events().observeRange(from, to).first(),
-            sync = WidgetSync.observe(deps.syncStatus()).first(),
+            sync = WidgetSync.observe(deps.syncStatus(), deps.syncRequester().isSyncing).first(),
             holidays = deps.holidays().observe(from, to).first(),
         )
     }
@@ -49,7 +49,7 @@ internal object MonthSession {
     @Composable
     fun Content(deps: WidgetDependencies, initial: Initial, config: WidgetConfig, fontScale: Float, framed: Boolean = true) {
         val settings by remember { deps.settings().settings }.collectAsState(initial.settings)
-        val sync by remember { WidgetSync.observe(deps.syncStatus()) }.collectAsState(initial.sync)
+        val sync by remember { WidgetSync.observe(deps.syncStatus(), deps.syncRequester().isSyncing) }.collectAsState(initial.sync)
         // 그릴 때마다 오늘을 다시 계산한다(PRD §7-4). 자정에 살아 있는 세션도 다시 그리게 관찰하는 오늘(WidgetToday).
         val today = widgetToday()
         val month = YearMonth.from(today).plusMonths(config.monthOffset.toLong())

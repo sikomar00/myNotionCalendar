@@ -97,13 +97,13 @@ class BookWidgetTest {
     }
 
     @Test
-    fun tappingACoverOpensTheNotionPageAndTheHeaderRefreshes() = runGlanceAppWidgetUnitTest(timeout = 60.seconds) {
+    fun tappingACoverOpensTheNotionPageAndTheRefreshIconRefreshes() = runGlanceAppWidgetUnitTest(timeout = 60.seconds) {
         setContext(context)
         setAppWidgetSize(wide)
         provideComposable { BookWidgetContent(state(listOf(row(1))), systemFontScale = 1f) }
         val open = Intent(Intent.ACTION_VIEW, "https://notion.so/p1".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         onNode(hasTestTag("bookTile")).assert(hasStartActivityClickAction(open))
-        onNode(hasTestTag("bookHeader")).assert(hasRunCallbackClickAction<RefreshAction>(actionParametersOf()))
+        onNode(hasTestTag("bookHeader")).assert(hasStartActivityClickAction(viewerIntent(context, "v1"))) // AX-09: 제목은 앱의 보기 화면
         onNode(hasTestTag("bookRefresh")).assert(hasRunCallbackClickAction<RefreshAction>(actionParametersOf()))
     }
 

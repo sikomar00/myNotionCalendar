@@ -51,6 +51,7 @@ import com.ysdoing.notioncal.core.data.view.ViewJson
 import com.ysdoing.notioncal.core.data.view.ViewPreset
 import com.ysdoing.notioncal.core.data.view.ViewPresets
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOf
 import java.time.Instant
 import java.time.LocalDate
@@ -243,7 +244,7 @@ internal fun viewChoiceIntent(context: Context, viewId: String, pageId: String, 
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 
 /**
- * 머리(공통 [WidgetHeader]): 체크리스트 아이콘 + 보기 이름(누르면 새로고침) + 부제 '완료 n/m'(높이가 넉넉하고 진행을 셀 수 있을 때),
+ * 머리(공통 [WidgetHeader]): 체크리스트 아이콘 + 보기 이름(누르면 앱의 그 보기 전체 화면, AX-09) + 부제 '완료 n/m'(높이가 넉넉하고 진행을 셀 수 있을 때),
  * 오른쪽에 새로고침(넓을 때)과, 새 항목을 만들 수 있는 보기(제목 열 정보가 있음)면 '+'.
  */
 @Composable
@@ -268,7 +269,8 @@ private fun ViewHeader(board: ViewBoard?, appWidgetId: Int, m: ViewMetrics, pale
         height = height,
         titleSp = m.headerSp * m.spFactor,
         subSp = m.subSp * m.spFactor,
-        titleModifier = GlanceModifier.clickable(actionRunCallback<RefreshAction>()).semantics {
+        // AX-09: 제목은 앱(그 보기 전체 화면)을 열고, 새로고침은 오른쪽 아이콘만 한다.
+        titleModifier = GlanceModifier.clickable(actionStartActivity(board?.let { viewerIntent(context, it.viewId) } ?: appIntent(context))).semantics {
             contentDescription = description
             testTag = "viewHeader"
         },
@@ -429,13 +431,15 @@ class ViewWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val deps = WidgetDependencies.from(context)
-        val initialConfig = deps.widgetConfigs().get(appWidgetId)
+        // AX-09 configuration_optional: 보기를 고르지 않고 놓아도 등록한 첫 보기로 바로 그린다(설정에서 바꿀 수 있다).
+        val defaultViewId = defaultViewId(deps, prefer = null)
+        val initialConfig = deps.widgetConfigs().get(appWidgetId).withDefaultView(defaultViewId)
         val initialBoard = initialConfig.viewId?.let { deps.views().observe(it).first() }
         val initialCalendar = if (initialBoard?.needsCalendarInfo() == true) CalendarSession.load(deps, initialConfig) else CalendarInfo()
         val initialCoverVersion = deps.covers().version.value // 읽기 전에 정해 그 사이에 받아진 표지가 다시 읽히게 한다
         val initialCovers = CoverSession.load(deps, listOf(initialBoard))
         provideContent {
-            val config by remember { deps.widgetConfigs().observe(appWidgetId) }.collectAsState(initialConfig)
+            val config by remember { deps.widgetConfigs().observe(appWidgetId).map { it.withDefaultView(defaultViewId) } }.collectAsState(initialConfig)
             val board by remember(config.viewId) { config.viewId?.let { deps.views().observe(it) } ?: flowOf(null) }
                 .collectAsState(initialBoard)
             val calendar = CalendarSession.info(deps, initialCalendar, config, board?.needsCalendarInfo() == true)
@@ -446,3 +450,14 @@ class ViewWidget : GlanceAppWidget() {
         }
     }
 }
+
+/**
+ * AX-09: 보기를 고르지 않은 위젯이 그릴 기본 보기. 등록한 보기 중 [prefer] 종류(예: 책 위젯은 갤러리)가 있으면 그 첫 보기, 없으면 첫 보기.
+ * 등록한 보기가 없으면 null(위젯은 '보기를 골라 주세요'를 보인다).
+ */
+internal suspend fun defaultViewId(deps: WidgetDependencies, prefer: String? = null): String? {
+    val views = deps.views().observeRegistered().first()
+    return (views.firstOrNull { prefer != null && it.viewType == prefer } ?: views.firstOrNull())?.viewId
+}
+
+internal fun WidgetConfig.withDefaultView(defaultViewId: String?): WidgetConfig = if (viewId == null && defaultViewId != null) copy(viewId = defaultViewId) else this

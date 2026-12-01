@@ -69,6 +69,10 @@ import com.ysdoing.notioncal.core.sync.LedgerSuggester
 import androidx.compose.ui.Alignment
 import com.ysdoing.notioncal.core.sync.MappingChoice
 import com.ysdoing.notioncal.core.sync.PropertyOption
+import com.ysdoing.notioncal.core.sync.ViewListResult
+import com.ysdoing.notioncal.core.sync.ViewOption
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.platform.testTag
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,12 +80,15 @@ fun AddDatabaseRoute(
     onDone: () -> Unit,
     /** NS-09 다시 연결: (databaseId, dataSourceId). 링크를 채우고 바로 조회한다. */
     reconnect: Pair<String, String>? = null,
+    /** AX-06 온보딩 목록에서 고른 DB(databaseId, dataSourceId). 새로 더하기와 같고 바로 조회만 한다. */
+    preselect: Pair<String, String>? = null,
     viewModel: AddDatabaseViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
-    var link by rememberSaveable { mutableStateOf(reconnect?.first.orEmpty()) }
-    LaunchedEffect(reconnect) {
-        val (db, ds) = reconnect ?: return@LaunchedEffect
+    val target = reconnect ?: preselect
+    var link by rememberSaveable { mutableStateOf(target?.first.orEmpty()) }
+    LaunchedEffect(target) {
+        val (db, ds) = target ?: return@LaunchedEffect
         if (ui.inspection == null && !ui.loading) viewModel.inspect(db, ds)
     }
     LaunchedEffect(ui.registered) { if (ui.registered) onDone() }
@@ -158,6 +165,8 @@ fun AddDatabaseRoute(
                 // HB-01: 🌱 습관(날짜 없음, relation 있음) 링크를 넣었으면 ✅ 습관 기록 링크를 넣으라고 안내한다.
                 val message = if (inspection.looksLikeHabitDatabase) R.string.add_db_habit_link_hint else R.string.add_db_no_date
                 Text(stringResource(message), color = MaterialTheme.colorScheme.error)
+                // AX-06: 날짜가 없는 DB도 노션 보기로는 위젯에 놓을 수 있다('노션 보기 추가'를 여기에 합쳤다).
+                if (reconnect == null) ViewsSection(ui.views, viewModel::loadViews, viewModel::registerView)
                 return@Column
             }
             // HB-01·LD-01: 📅 Calendar에도 relation이 있으므로 '습관 기록'·'가계부' 종류는 사용자가 고른다.
@@ -186,6 +195,14 @@ fun AddDatabaseRoute(
                             icon = {},
                         ) { Text(stringResource(label), maxLines = 1) }
                     }
+                }
+                if (ui.kindGuessed) {
+                    val guessed = kinds.first { it.first == ui.kind }.second
+                    Text(
+                        stringResource(R.string.add_db_kind_guessed, stringResource(guessed)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
                 if (ui.kind == AddKind.HABIT_LOG) {
                     Text(
@@ -222,7 +239,27 @@ fun AddDatabaseRoute(
                     ),
                 )
             }
+            if (reconnect == null) {
+                HorizontalDivider()
+                ViewsSection(ui.views, viewModel::loadViews, viewModel::registerView)
+            }
         }
+    }
+}
+
+/** AX-06 같은 DB의 노션 보기를 위젯용으로 등록한다(예전 '노션 보기 추가' 화면과 같은 목록). */
+@Composable
+private fun ViewsSection(part: ViewsPart, onLoad: () -> Unit, onRegister: (ViewOption) -> Unit) {
+    Text(stringResource(R.string.add_db_views_title), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.add_db_views_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    when (val result = part.result) {
+        null -> {
+            OutlinedButton(onClick = onLoad, enabled = !part.loading, modifier = Modifier.testTag("loadViews")) { Text(stringResource(R.string.add_db_views_load)) }
+            if (part.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+        ViewListResult.InvalidLink -> Text(stringResource(R.string.add_view_invalid_link), color = MaterialTheme.colorScheme.error)
+        is ViewListResult.Failed -> Text(result.error.text(), color = MaterialTheme.colorScheme.error)
+        is ViewListResult.Ok -> ViewList(result, part.busyId, onRegister)
     }
 }
 

@@ -77,6 +77,8 @@ data class AppSettings(
     val lastSettingsTab: SettingsTab? = null,
     /** AX-01 기록 탭에서 마지막으로 본 칸(습관·가계부). */
     val recordSection: RecordSection = RecordSection.HABIT,
+    /** AX-06 처음 설정(온보딩)을 끝냈거나 '나중에'로 넘겼다. 다시 띄우지 않는다. */
+    val onboardingDone: Boolean = false,
 ) {
     val filter: EventFilter get() = EventFilter(hiddenSourceIds, hiddenOptionKeys, hideDone)
 
@@ -134,6 +136,7 @@ class SettingsRepository @Inject constructor(
                 },
                 weatherMonthCellIcons = prefs[WEATHER_MONTH_CELL_ICONS] ?: false,
                 recordSection = prefs[RECORD_SECTION]?.let { runCatching { RecordSection.valueOf(it) }.getOrNull() } ?: RecordSection.HABIT,
+                onboardingDone = prefs[ONBOARDING_DONE] ?: false,
             )
         }
         .distinctUntilChanged()
@@ -252,6 +255,10 @@ class SettingsRepository @Inject constructor(
         dataStore.edit { it[RECORD_SECTION] = section.name }
     }
 
+    suspend fun setOnboardingDone() {
+        dataStore.edit { it[ONBOARDING_DONE] = true }
+    }
+
     suspend fun setWidgetPreviewsVersion(version: Int) {
         dataStore.edit { it[WIDGET_PREVIEWS_VERSION] = version }
     }
@@ -310,6 +317,7 @@ class SettingsRepository @Inject constructor(
         val HOLIDAYS_REFRESHED_AT = longPreferencesKey("holidays_refreshed_at")
         val SETTINGS_TAB = stringPreferencesKey("settings_tab")
         val RECORD_SECTION = stringPreferencesKey("record_section")
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val PENDING_RECIPE = stringPreferencesKey("pending_recipe")
         val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
         val TIMED_REMINDERS = stringPreferencesKey("timed_reminder_minutes")

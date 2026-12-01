@@ -110,4 +110,14 @@ class AppStatusTest {
         assertEquals("11/30 09:30", syncTimeText(at - 24 * 3_600_000L, today))
         assertEquals("09:30", syncTimeText(at, today))
     }
+
+    @Test
+    fun theBatteryBannerOnlyShowsWhenSyncIsActuallyLate() {
+        // AX-05: 주기 60분이면 2시간 15분이 지나야 늦은 것이다. 한 번도 성공하지 않았거나 맞추는 중이면 늦은 게 아니다.
+        val state = AppStatusState(lastSuccessAt = at, syncIntervalMinutes = 60)
+        assertEquals(false, syncLate(state, at + 134 * 60_000L))
+        assertEquals(true, syncLate(state, at + 136 * 60_000L))
+        assertEquals(false, syncLate(state.copy(syncing = true), at + 300 * 60_000L))
+        assertEquals(false, syncLate(state.copy(lastSuccessAt = null), at + 300 * 60_000L))
+    }
 }

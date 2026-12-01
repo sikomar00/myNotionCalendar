@@ -42,12 +42,14 @@ import com.ysdoing.notioncal.feature.diagnostics.BatteryGuideContent
 import com.ysdoing.notioncal.feature.diagnostics.BatteryGuideViewModel
 import java.time.LocalDate
 
-/** 안내 버튼이 여는 곳. ST-04: 인증 오류는 연결, 공유 안 됨은 데이터베이스, 첫 안내는 설정(앱이 카테고리를 고른다). */
+/** 안내 버튼이 여는 곳. ST-04: 인증 오류는 연결, 공유 안 됨은 데이터베이스, 첫 안내는 처음 설정(온보딩). */
 data class StatusActions(
     val onOpenConnection: () -> Unit = {},
     val onOpenDatabase: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onReconnect: (databaseId: String, dataSourceId: String) -> Unit = { _, _ -> },
+    /** AX-06 처음 설정(온보딩)을 다시 연다. 데이터베이스가 하나도 없을 때의 안내가 쓴다. */
+    val onStartOnboarding: () -> Unit = onOpenSettings,
 )
 
 /**
@@ -72,7 +74,8 @@ fun AppStatus(
     AppStatusContent(
         state = state,
         today = LocalDate.now(APP_ZONE),
-        banner = pickBanner(state, batteryVisible),
+        // AX-05: 첫 화면 상시 배너 없음. 최적화 중이고 동기화가 실제로 늦을 때만 띄운다(처음 안내는 온보딩 끝에 한 번).
+        banner = pickBanner(state, batteryVisible && syncLate(state, System.currentTimeMillis())),
         actions = actions,
         onOpenSheet = { sheetOpen = true },
         onAcknowledgeSchema = viewModel::acknowledgeSchema,
@@ -130,7 +133,7 @@ fun AppStatusContent(
                 )
             }
             StatusBanner.SCHEMA -> SchemaCard(state.schemaAlerts.first(), actions.onReconnect, onAcknowledgeSchema)
-            StatusBanner.ONBOARDING -> BannerCard(stringResource(R.string.status_onboarding), error = false, stringResource(R.string.status_banner_open), actions.onOpenSettings)
+            StatusBanner.ONBOARDING -> BannerCard(stringResource(R.string.status_onboarding), error = false, stringResource(R.string.status_banner_start), actions.onStartOnboarding)
             StatusBanner.BATTERY -> BatteryGuideContent(onOpenSettings = onOpenBatterySettings, onDismiss = onDismissBattery)
         }
     }

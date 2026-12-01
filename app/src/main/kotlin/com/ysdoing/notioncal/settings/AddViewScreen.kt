@@ -94,7 +94,7 @@ fun AddViewRoute(onBack: () -> Unit, viewModel: AddViewViewModel = hiltViewModel
 }
 
 @Composable
-private fun ViewList(result: ViewListResult.Ok, busyId: String?, onRegister: (ViewOption) -> Unit) {
+internal fun ViewList(result: ViewListResult.Ok, busyId: String?, onRegister: (ViewOption) -> Unit) {
     Text(stringResource(R.string.add_view_database, result.databaseName), style = MaterialTheme.typography.titleSmall)
     if (result.views.isEmpty()) Text(stringResource(R.string.add_view_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
     result.views.forEach { view ->

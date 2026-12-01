@@ -19,6 +19,10 @@ import com.ysdoing.notioncal.core.sync.InspectResult
 import com.ysdoing.notioncal.core.sync.SharedDatabasesResult
 import com.ysdoing.notioncal.core.sync.SharedDatabase
 import com.ysdoing.notioncal.core.sync.MappingChoice
+import com.ysdoing.notioncal.core.sync.ViewListResult
+import com.ysdoing.notioncal.core.sync.ViewOption
+import com.ysdoing.notioncal.core.sync.ViewRegistration
+import kotlin.coroutines.cancellation.CancellationException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +48,22 @@ private fun SourceKind.addKind(): AddKind? = when (this) {
     SourceKind.LEDGER -> AddKind.LEDGER
     SourceKind.HABIT, SourceKind.BUDGET, SourceKind.CATEGORY -> null
 }
+
+/**
+ * AX-06 새 DB의 종류 추정: 이름이 습관·가계부처럼 보이고 그 종류로 쓸 속성이 있으면 그 종류로 연다. 사용자는 확인만 한다.
+ * 이미 등록한 DB(다시 연결)는 등록한 종류를 따르므로 여기서 정하지 않는다.
+ */
+internal fun guessKind(name: String, canHabitLog: Boolean, canLedger: Boolean): AddKind {
+    val lower = name.lowercase()
+    return when {
+        canHabitLog && HABIT_WORDS.any { it in lower } -> AddKind.HABIT_LOG
+        canLedger && LEDGER_WORDS.any { it in lower } -> AddKind.LEDGER
+        else -> AddKind.CALENDAR
+    }
+}
+
+private val HABIT_WORDS = listOf("습관", "habit", "루틴", "routine")
+private val LEDGER_WORDS = listOf("가계부", "거래", "지출", "소비", "ledger", "expense", "transaction")
 
 /** 예산 그룹 고르기: 다시 연결이면 사용자가 고른 그룹(선택지에 남아 있을 때), 아니면 '전체', 없으면 첫 선택지. */
 internal fun pickBudgetGroup(options: List<String>?, existing: String?): String =
@@ -72,6 +92,9 @@ data class SharedListUi(
     val truncated: Boolean = false,
 )
 
+/** AX-06 같은 DB의 노션 보기 고르기('노션 보기 추가'를 DB 추가에 합침). [result]가 null이면 아직 받지 않았다. */
+data class ViewsPart(val loading: Boolean = false, val result: ViewListResult? = null, val busyId: String? = null)
+
 /** HB-01 짝인 🌱 습관 조회 상태. */
 data class HabitPart(
     val loading: Boolean = false,
@@ -95,6 +118,9 @@ data class AddDatabaseUi(
     val ledgerChoice: LedgerChoice? = null,
     val ledger: LedgerPart = LedgerPart(),
     val shared: SharedListUi = SharedListUi(),
+    /** 종류를 이름으로 추정했다(사용자에게 확인을 부탁한다). */
+    val kindGuessed: Boolean = false,
+    val views: ViewsPart = ViewsPart(),
 ) {
     /** 이미 등록한 DB를 다른 종류로 등록하려 한다([kindLost]). 등록을 막고 이유를 보인다. */
     val kindLost: Boolean get() = kindLost(kind, inspection?.existingKind)
@@ -119,7 +145,10 @@ data class AddDatabaseUi(
 
 /** NS-02 등록: 링크 → data source 조회 → 추천 매핑 → 수정 → 저장. HB-01 습관 기록이면 relation이 가리키는 🌱 습관도 함께. */
 @HiltViewModel
-class AddDatabaseViewModel @Inject constructor(private val connection: ConnectionService) : ViewModel() {
+class AddDatabaseViewModel @Inject constructor(
+    private val connection: ConnectionService,
+    private val viewRegistration: ViewRegistration,
+) : ViewModel() {
     private val _ui = MutableStateFlow(AddDatabaseUi())
     val ui: StateFlow<AddDatabaseUi> = _ui.asStateFlow()
 
@@ -140,7 +169,9 @@ class AddDatabaseViewModel @Inject constructor(private val connection: Connectio
                     val kind = when {
                         inspection.existingKind == SourceKind.HABIT_LOG && inspection.logSuggestion != null -> AddKind.HABIT_LOG
                         inspection.existingKind == SourceKind.LEDGER && inspection.ledgerSuggestion != null -> AddKind.LEDGER
-                        else -> AddKind.CALENDAR
+                        inspection.existingKind != null -> AddKind.CALENDAR
+                        // AX-06: 새 DB는 이름으로 종류를 추정해 열고 확인만 받는다.
+                        else -> guessKind(inspection.name, inspection.logSuggestion != null, inspection.ledgerSuggestion != null)
                     }
                     _ui.update {
                         // 이미 등록한 DB(다시 연결)면 그 색을 유지한다.
@@ -155,6 +186,8 @@ class AddDatabaseViewModel @Inject constructor(private val connection: Connectio
                             ledgerChoice = inspection.ledgerSuggestion,
                             // 다시 연결이면 사용자가 고른 지출 부호로 시작한다(예산 그룹은 예산을 찾은 뒤).
                             ledger = LedgerPart(spendNegative = inspection.existingSpendNegative ?: true),
+                            kindGuessed = inspection.existingKind == null && kind != AddKind.CALENDAR,
+                            views = ViewsPart(),
                         )
                     }
                     if (kind == AddKind.HABIT_LOG) loadHabits()
@@ -196,7 +229,7 @@ class AddDatabaseViewModel @Inject constructor(private val connection: Connectio
     }
 
     fun setKind(kind: AddKind) {
-        _ui.update { it.copy(kind = kind) }
+        _ui.update { it.copy(kind = kind, kindGuessed = false) }
         if (kind == AddKind.HABIT_LOG && _ui.value.habit.inspection == null) loadHabits()
         if (kind == AddKind.LEDGER && !_ui.value.ledger.searched) findLedgerCompanions()
     }
@@ -271,6 +304,47 @@ class AddDatabaseViewModel @Inject constructor(private val connection: Connectio
                 is HabitInspectResult.Failed -> HabitPart(error = result.error)
             }
             _ui.update { it.copy(habit = part) }
+        }
+    }
+
+    /** AX-06: 조회한 DB의 노션 보기 목록을 받는다(위젯에 노션 보기를 그대로 놓을 때). */
+    fun loadViews() {
+        val inspection = _ui.value.inspection ?: return
+        if (_ui.value.views.loading) return
+        _ui.update { it.copy(views = ViewsPart(loading = true)) }
+        viewModelScope.launch {
+            val result = try {
+                viewRegistration.list(inspection.databaseId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ViewListResult.Failed(NotionError.Server(null))
+            }
+            _ui.update { it.copy(views = ViewsPart(result = result)) }
+        }
+    }
+
+    fun registerView(view: ViewOption) {
+        val ok = _ui.value.views.result as? ViewListResult.Ok ?: return
+        _ui.update { it.copy(views = it.views.copy(busyId = view.viewId)) }
+        viewModelScope.launch {
+            val done = try {
+                viewRegistration.register(ok.dataSourceId, view)
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
+            _ui.update { state ->
+                val current = state.views.result as? ViewListResult.Ok
+                state.copy(
+                    views = state.views.copy(
+                        busyId = null,
+                        result = current?.copy(views = current.views.map { if (it.viewId == view.viewId) it.copy(registered = done) else it }) ?: state.views.result,
+                    ),
+                )
+            }
         }
     }
 

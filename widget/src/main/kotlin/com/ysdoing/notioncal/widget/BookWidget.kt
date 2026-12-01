@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.widget
 
+import androidx.glance.appwidget.action.actionStartActivity
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -51,6 +52,7 @@ import com.ysdoing.notioncal.core.data.view.ViewBoard
 import com.ysdoing.notioncal.core.data.view.ViewRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import kotlin.math.ceil
@@ -125,12 +127,14 @@ class BookWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val deps = WidgetDependencies.from(context)
-        val initialConfig = deps.widgetConfigs().get(appWidgetId)
+        // AX-09 configuration_optional: 보기를 고르지 않고 놓아도 등록한 첫 보기로 바로 그린다(설정에서 바꿀 수 있다).
+        val defaultViewId = defaultViewId(deps, prefer = "gallery")
+        val initialConfig = deps.widgetConfigs().get(appWidgetId).withDefaultView(defaultViewId)
         val initialBoard = initialConfig.viewId?.let { deps.views().observe(it).first() }
         val initialCovers = loadCovers(deps, initialBoard)
         val initialKey = coverKey(initialBoard, deps.covers().version.value)
         provideContent {
-            val config by remember { deps.widgetConfigs().observe(appWidgetId) }.collectAsState(initialConfig)
+            val config by remember { deps.widgetConfigs().observe(appWidgetId).map { it.withDefaultView(defaultViewId) } }.collectAsState(initialConfig)
             val board by remember(config.viewId) { config.viewId?.let { deps.views().observe(it) } ?: flowOf(null) }
                 .collectAsState(initialBoard)
             // 행이 그대로여도 표지 파일만 나중에 받아질 수 있다(동기화가 행을 쓴 뒤 표지를 받는다). 표지 저장소의 번호(메모리 값)가 바뀌면 다시 읽는다.
@@ -182,7 +186,7 @@ internal fun BookWidgetContent(
     }
 }
 
-/** 머리(공통 [WidgetHeader]): 책 아이콘 + 보기 이름(누르면 새로고침) + 새로고침 버튼(폭 200dp 이상). */
+/** 머리(공통 [WidgetHeader]): 책 아이콘 + 보기 이름(누르면 앱의 그 보기 전체 화면, AX-09) + 새로고침 버튼(폭 200dp 이상). */
 @Composable
 private fun BookHeader(board: ViewBoard?, m: ViewMetrics, palette: WidgetPalette) {
     val context = LocalContext.current
@@ -196,7 +200,7 @@ private fun BookHeader(board: ViewBoard?, m: ViewMetrics, palette: WidgetPalette
         height = m.header,
         titleSp = m.headerSp * m.spFactor,
         subSp = m.subSp * m.spFactor,
-        titleModifier = GlanceModifier.clickable(actionRunCallback<RefreshAction>()).semantics {
+        titleModifier = GlanceModifier.clickable(actionStartActivity(board?.let { viewerIntent(context, it.viewId) } ?: appIntent(context))).semantics {
             contentDescription = description
             testTag = "bookHeader"
         },

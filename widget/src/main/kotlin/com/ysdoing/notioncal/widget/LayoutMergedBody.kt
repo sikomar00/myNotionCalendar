@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.widget
 
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
@@ -85,7 +86,8 @@ private fun MergedHeader(lines: List<MergedLine>, size: DpSize, look: LayoutLook
     WidgetHeader(
         icon = R.drawable.ic_widget_checklist, title = title, subtitle = null, palette = look.palette, height = m.header,
         titleSp = m.headerSp * m.spFactor, subSp = m.subSp * m.spFactor,
-        titleModifier = GlanceModifier.clickable(actionRunCallback<RefreshAction>()).semantics {
+        // AX-09: 제목은 앱을 열고(달력), 새로고침은 오른쪽 아이콘만 한다.
+        titleModifier = GlanceModifier.clickable(actionStartActivity(appIntent(context))).semantics {
             contentDescription = context.getString(R.string.layout_merged_header_description, lines.joinToString(", ") { it.title })
             testTag = "mergedHeader"
         },

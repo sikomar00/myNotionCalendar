@@ -87,12 +87,12 @@ class ViewWidgetTest {
     }
 
     @Test
-    fun rowOpensTheEditSheetAndHeaderRefreshes() = runGlanceAppWidgetUnitTest(timeout = 60.seconds) {
+    fun rowOpensTheEditSheetAndHeaderOpensTheApp() = runGlanceAppWidgetUnitTest(timeout = 60.seconds) {
         setContext(context)
         setAppWidgetSize(wide)
         provideComposable { ViewWidgetContent(state(board()), systemFontScale = 1f) }
         onNode(hasTestTag("viewRow")).assert(hasStartActivityClickAction(viewRowIntent(context, "v1", "p1"))) // ED-01: 행을 누르면 편집 시트
-        onNode(hasTestTag("viewHeader")).assert(hasRunCallbackClickAction<RefreshAction>(actionParametersOf()))
+        onNode(hasTestTag("viewHeader")).assert(hasStartActivityClickAction(viewerIntent(context, "v1"))) // AX-09: 제목은 앱의 보기 화면
     }
 
     @Test
@@ -196,7 +196,7 @@ class ViewWidgetTest {
         setContext(context)
         setAppWidgetSize(wide)
         provideComposable { ViewWidgetContent(state(board()), systemFontScale = 1f) }
-        onNode(hasTestTag("viewHeader")).assert(hasContentDescriptionEqualTo("할 일, 새로고침"))
+        onNode(hasTestTag("viewHeader")).assert(hasContentDescriptionEqualTo("할 일, 눌러서 앱에서 보기"))
     }
 
     @Test
@@ -205,7 +205,7 @@ class ViewWidgetTest {
         setAppWidgetSize(wide)
         provideComposable { ViewWidgetContent(state(board().copy(name = "")), systemFontScale = 1f) }
         onNode(hasTextEqualTo(context.getString(R.string.view_widget_label))).assertExists()
-        onNode(hasTestTag("viewHeader")).assert(hasContentDescriptionEqualTo("${context.getString(R.string.view_widget_label)}, 새로고침"))
+        onNode(hasTestTag("viewHeader")).assert(hasContentDescriptionEqualTo("${context.getString(R.string.view_widget_label)}, 눌러서 앱에서 보기"))
     }
 
     private fun fiftyRows() = (1..50).map { ViewRow("p$it", "https://notion.so/p$it", listOf("할 일 $it", "집", "10/21")) }
@@ -593,7 +593,8 @@ class ViewWidgetTest {
         provideComposable { ViewWidgetContent(state(todoBoard()), systemFontScale = 1f) }
         onNode(hasTestTag("viewAdd")).assert(hasStartActivityClickAction(viewAddIntent(context, "v1", 1)))
         onNode(hasContentDescriptionEqualTo("투두, 새 항목 추가")).assertExists()
-        onNode(hasTestTag("viewHeader")).assert(hasRunCallbackClickAction<RefreshAction>(actionParametersOf())) // 이름을 누르면 새로고침은 그대로
+        onNode(hasTestTag("viewHeader")).assert(hasStartActivityClickAction(viewerIntent(context, "v1"))) // AX-09: 제목은 앱의 보기 화면
+        onNode(hasTestTag("viewRefresh")).assert(hasRunCallbackClickAction<RefreshAction>(actionParametersOf())) // 이름을 누르면 새로고침은 그대로
     }
 
     @Test
@@ -695,21 +696,21 @@ class ViewWidgetTest {
         provideComposable { ViewWidgetContent(state(todoBoard()), systemFontScale = 1f) }
         onNode(hasTextEqualTo("완료 1/2")).assertExists()
         // 제목 영역의 설명이 안의 글자를 대신하므로 부제도 함께 읽힌다.
-        onNode(hasTestTag("viewHeader")).assert(hasContentDescriptionEqualTo("투두, 완료 1/2, 새로고침"))
+        onNode(hasTestTag("viewHeader")).assert(hasContentDescriptionEqualTo("투두, 완료 1/2, 눌러서 앱에서 보기"))
         onNode(hasTestTag("viewRefresh")).assert(hasRunCallbackClickAction<RefreshAction>(actionParametersOf()))
         onNode(hasContentDescriptionEqualTo(context.getString(R.string.widget_refresh))).assertExists()
     }
 
     @Test
     fun smallWidgetKeepsOnlyTheTitleAndAddInTheHeader() = runGlanceAppWidgetUnitTest(timeout = 60.seconds) {
-        // 2×2에서는 머리와 한 줄이 함께 보여야 해서 부제·새로고침 버튼을 뺀다(머리 이름을 누르면 새로고침은 그대로).
+        // 2×2에서는 머리와 한 줄이 함께 보여야 해서 부제·새로고침 버튼을 뺀다(새로고침은 앱을 열면 된다).
         setContext(context)
         setAppWidgetSize(DpSize(110.dp, 110.dp))
         provideComposable { ViewWidgetContent(state(todoBoard()), systemFontScale = 1f) }
         onNode(hasTextEqualTo("완료 1/2")).assertDoesNotExist()
         onNode(hasTestTag("viewRefresh")).assertDoesNotExist()
         onNode(hasTestTag("viewAdd")).assertExists()
-        onNode(hasTestTag("viewHeader")).assert(hasRunCallbackClickAction<RefreshAction>(actionParametersOf()))
+        onNode(hasTestTag("viewHeader")).assert(hasStartActivityClickAction(viewerIntent(context, "v1"))) // AX-09: 제목은 앱의 보기 화면
     }
 
     @Test

@@ -113,11 +113,12 @@ class LayoutMergedTest {
     }
 
     @Test
-    fun theHeaderRefreshesAndTheMonthArrowsStillMoveTheWindow() = runGlanceAppWidgetUnitTest(timeout = 60.seconds) {
+    fun theHeaderOpensTheAppAndTheMonthArrowsStillMoveTheWindow() = runGlanceAppWidgetUnitTest(timeout = 60.seconds) {
         setContext(context)
         setAppWidgetSize(large)
         provideComposable { LayoutWidgetContent(state(), systemFontScale = 1f) }
-        onNode(hasTestTag("mergedHeader")).assert(hasRunCallbackClickAction<RefreshAction>())
+        onNode(hasTestTag("mergedHeader")).assert(hasStartActivityClickAction(appIntent(context))) // AX-09: 제목은 앱
+        onNode(hasTestTag("mergedRefresh")).assert(hasRunCallbackClickAction<RefreshAction>())
         onNode(hasTestTag("calendarNext")).assert(hasRunCallbackClickAction<MonthNavAction>(actionParametersOf(MonthNavAction.DeltaKey to 1)))
     }
 

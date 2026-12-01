@@ -29,7 +29,9 @@ enum class SettingsItem(val tab: SettingsTab) {
     REMINDERS(SettingsTab.NOTIFICATIONS),
     SYNC_INTERVAL(SettingsTab.SYNC),
     DIAGNOSTICS(SettingsTab.ABOUT),
+    ONBOARDING(SettingsTab.ABOUT),
     APP_VERSION(SettingsTab.ABOUT),
+    WIDGET_GALLERY(SettingsTab.WIDGETS),
     WIDGET_LIST(SettingsTab.WIDGETS),
 }
 

@@ -7,6 +7,7 @@ import com.ysdoing.notioncal.core.data.AppHealth
 import com.ysdoing.notioncal.core.data.ConflictRepository
 import com.ysdoing.notioncal.core.data.DataSourceRepository
 import com.ysdoing.notioncal.core.data.SchemaIssue
+import com.ysdoing.notioncal.core.data.SettingsRepository
 import com.ysdoing.notioncal.core.data.SyncRequester
 import com.ysdoing.notioncal.core.data.SyncStatusRepository
 import com.ysdoing.notioncal.core.data.SyncTrigger
@@ -42,7 +43,19 @@ data class AppStatusState(
     val schemaAlerts: List<SchemaAlert> = emptyList(),
     /** 동기화 시트의 데이터베이스별 마지막으로 맞춘 시각. */
     val sources: List<SourceSyncTime> = emptyList(),
+    /** 주기 동기화 간격(분). 배터리 안내는 동기화가 이보다 많이 늦을 때만 띄운다(AX-05). */
+    val syncIntervalMinutes: Int = 60,
 )
+
+/**
+ * AX-05: 동기화가 실제로 늦었는지. 마지막 성공이 주기의 두 배에 여유 15분을 더한 것보다 오래됐다.
+ * 한 번도 성공하지 않았으면(처음 연결 중이거나 실패) 배터리 탓이 아니므로 늦은 것으로 보지 않는다.
+ */
+fun syncLate(state: AppStatusState, now: Long): Boolean {
+    val last = state.lastSuccessAt ?: return false
+    if (state.syncing) return false
+    return now - last > (state.syncIntervalMinutes * 2L + 15) * 60_000
+}
 
 /** NS-09 한 데이터베이스의 속성 변경 알림. [databaseId]·[dataSourceId]로 '속성 연결' 화면을 연다. */
 data class SchemaAlert(val dataSourceId: String, val databaseId: String, val name: String, val issues: List<SchemaIssue>)
@@ -52,7 +65,7 @@ data class SourceSyncTime(val name: String, val lastSyncAt: Long?)
 /** 위쪽에 한 번에 하나만 띄우는 안내(AX-04). 순서가 우선순위다: 인증 > 반영 실패 > 속성 변경 > 그 밖. */
 enum class StatusBanner { AUTH, NOT_SHARED, WRITE_ISSUES, SCHEMA, ONBOARDING, BATTERY }
 
-/** 지금 띄울 안내 하나. [batteryGuide]는 배터리 최적화 안내를 띄울 조건(S25-03)이 맞는지. */
+/** 지금 띄울 안내 하나. [batteryGuide]는 배터리 최적화 안내를 띄울 조건(S25-03, 최적화 중이고 동기화가 늦음 — AX-05)이 맞는지. */
 fun pickBanner(state: AppStatusState, batteryGuide: Boolean): StatusBanner? = when {
     state.problem == SyncProblem.AUTH -> StatusBanner.AUTH
     state.problem == SyncProblem.NOT_SHARED -> StatusBanner.NOT_SHARED
@@ -90,6 +103,7 @@ class StatusViewModel @Inject constructor(
     syncStatus: SyncStatusRepository,
     private val dataSources: DataSourceRepository,
     private val conflicts: ConflictRepository,
+    settings: SettingsRepository,
     health: AppHealth,
 ) : ViewModel() {
     private val writes = combine(conflicts.pendingCount, conflicts.unseen) { pending, issues -> pending to issues }
@@ -99,8 +113,9 @@ class StatusViewModel @Inject constructor(
         syncStatus.latest,
         syncStatus.latestSuccess,
         dataSources.observeAll(),
-        writes,
-    ) { syncing, latest, success, sources, (pending, issues) ->
+        combine(writes, settings.settings) { w, s -> w to s.syncIntervalMinutes },
+    ) { syncing, latest, success, sources, (w, interval) ->
+        val (pending, issues) = w
         AppStatusState(
             syncing = syncing,
             lastSuccessAt = success?.at,
@@ -113,6 +128,7 @@ class StatusViewModel @Inject constructor(
                     ?.let { SchemaAlert(source.dataSourceId, source.databaseId, source.name, it) }
             },
             sources = sources.filter { it.enabled }.map { SourceSyncTime(it.name, it.lastSyncAt) },
+            syncIntervalMinutes = interval,
         )
     }.flowOn(Dispatchers.Default).catch { error ->
         // DB를 열지 못하면 앱이 죽는 대신 진단 화면으로 간다(PF-10).

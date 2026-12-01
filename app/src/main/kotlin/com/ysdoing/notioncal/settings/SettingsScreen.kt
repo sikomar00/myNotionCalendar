@@ -64,6 +64,7 @@ fun SettingsRoute(
     onOpenDiagnostics: () -> Unit,
     onOpenDday: () -> Unit = {},
     onReconnect: (String, String) -> Unit = { _, _ -> },
+    onStartOnboarding: () -> Unit = {},
     startTab: SettingsTab? = null,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -92,6 +93,7 @@ fun SettingsRoute(
         onChooseProps = { choosingProps = it }, onChooseColor = { choosingColor = it }, onDelete = { pendingDelete = it },
         tokenInput = remember { mutableStateOf("") },
         onReconnect = onReconnect,
+        onStartOnboarding = onStartOnboarding,
     )
 
     // AX-03: 설정은 '전체' 탭의 줄 하나가 여는 한 묶음이다(가로 카테고리 탭은 없앴다). 제목은 그 묶음 이름.

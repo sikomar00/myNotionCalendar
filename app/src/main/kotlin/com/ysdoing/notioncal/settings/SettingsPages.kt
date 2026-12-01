@@ -47,6 +47,7 @@ import com.ysdoing.notioncal.core.designsystem.RadioRow
 import com.ysdoing.notioncal.core.designsystem.SwitchRow
 import com.ysdoing.notioncal.widget.AllWidgets
 import com.ysdoing.notioncal.widget.PlacedWidget
+import com.ysdoing.notioncal.widget.WidgetGallery
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,6 +69,8 @@ internal class SettingsActions(
     val tokenInput: MutableState<String>,
     /** 등록한 DB의 속성 매핑 다시 고르기(databaseId, dataSourceId) — 스키마 경고의 '다시 연결'과 같은 화면. */
     val onReconnect: (String, String) -> Unit = { _, _ -> },
+    /** AX-06 처음 설정 안내를 다시 연다. */
+    val onStartOnboarding: () -> Unit = {},
 )
 
 /** 페이지의 한 칸: 항목과, 앞 항목과 구분선으로 나눌지(머리가 있는 항목은 나누되 페이지 맨 위는 제외). */
@@ -112,7 +115,9 @@ private fun SettingItem(item: SettingsItem, viewModel: SettingsViewModel, action
         SettingsItem.REMINDERS -> RemindersItem(settings, viewModel)
         SettingsItem.SYNC_INTERVAL -> SyncIntervalItem(settings.syncIntervalMinutes, viewModel)
         SettingsItem.DIAGNOSTICS -> DiagnosticsItem(actions)
+        SettingsItem.ONBOARDING -> OutlinedButton(onClick = actions.onStartOnboarding) { Text(stringResource(R.string.settings_onboarding_again)) }
         SettingsItem.APP_VERSION -> Text(stringResource(R.string.settings_app_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium)
+        SettingsItem.WIDGET_GALLERY -> WidgetGalleryItem()
         SettingsItem.WIDGET_LIST -> WidgetListItem(actions.onOpenRecipes)
     }
 }
@@ -255,6 +260,14 @@ private fun DefaultDatabaseItem(defaultId: String?, viewModel: SettingsViewModel
     SubSection(stringResource(R.string.settings_default_database))
     val current = defaultId?.takeIf { id -> enabled.any { it.dataSourceId == id } } ?: enabled.first().dataSourceId
     enabled.forEach { source -> RadioRow(source.name, source.dataSourceId == current) { viewModel.setDefaultDataSource(source.dataSourceId) } }
+}
+
+/** AX-09 위젯 갤러리: 미리보기를 보고 바로 홈 화면에 놓는다. */
+@Composable
+private fun WidgetGalleryItem() {
+    val context = LocalContext.current
+    Section(stringResource(R.string.settings_section_widget_gallery))
+    WidgetGalleryRow(onPin = { WidgetGallery.pin(context, it) })
 }
 
 /** 설정의 '위젯' 목록: 홈 화면에 놓인 위젯을 읽어(설정에 돌아올 때마다 다시) 보여 주고 누르면 그 위젯의 설정을 연다. */

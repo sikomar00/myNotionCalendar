@@ -98,7 +98,7 @@ class SplitWidget : GlanceAppWidget() {
         val initialConfig = deps.widgetConfigs().get(appWidgetId)
         val initialSettings = deps.settings().settings.first()
         val initialEvents = deps.events().observeRange(initialToday, AgendaWidget.lastDay(initialToday)).first()
-        val initialSync = WidgetSync.observe(deps.syncStatus()).first()
+        val initialSync = WidgetSync.observe(deps.syncStatus(), deps.syncRequester().isSyncing).first()
         val (hFrom, hTo) = holidayRange(initialToday, initialSettings.weekStart)
         val initialHolidays = deps.holidays().observe(hFrom, hTo).first()
 
@@ -106,7 +106,7 @@ class SplitWidget : GlanceAppWidget() {
             val config by remember { deps.widgetConfigs().observe(appWidgetId) }.collectAsState(initialConfig)
             val settings by remember { deps.settings().settings }.collectAsState(initialSettings)
             val fontScale by SystemFontScale.flow.collectAsState()
-            val sync by remember { WidgetSync.observe(deps.syncStatus()) }.collectAsState(initialSync)
+            val sync by remember { WidgetSync.observe(deps.syncStatus(), deps.syncRequester().isSyncing) }.collectAsState(initialSync)
             // 그릴 때마다 오늘을 다시 계산한다(PRD §7-4). 자정에 살아 있는 세션도 다시 그리게 관찰하는 오늘(WidgetToday).
             val today = widgetToday()
             val events = rememberLatest(today, if (today == initialToday) initialEvents else emptyList()) {
