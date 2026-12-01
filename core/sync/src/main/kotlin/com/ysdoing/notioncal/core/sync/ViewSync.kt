@@ -1,5 +1,8 @@
 package com.ysdoing.notioncal.core.sync
 
+import com.ysdoing.notioncal.core.data.view.NotionPeople
+import com.ysdoing.notioncal.core.data.view.NotionPerson
+import com.ysdoing.notioncal.core.data.view.NotionPlace
 import android.database.SQLException
 import com.ysdoing.notioncal.core.data.WidgetRefresher
 import com.ysdoing.notioncal.core.data.db.VIEW_CELL_SEPARATOR
@@ -267,6 +270,13 @@ internal fun typedValue(column: ViewColumn, property: JsonObject?): JsonElement 
         is NotionValue.Str -> value.value?.let(::JsonPrimitive) ?: JsonNull
         is NotionValue.Choices -> JsonArray(value.options.mapNotNull { option -> option.id?.let(::JsonPrimitive) })
         is NotionValue.DateRange -> dateValue(value)
+        // PR 3단계: 사람은 ID·이름 목록(이름은 화면에 보이고 ID만 노션에 보낸다), 장소는 위도·경도와 이름·주소.
+        is NotionValue.Users -> NotionPeople.toJson(value.users.map { NotionPerson(it.id, it.name.orEmpty()) })
+        is NotionValue.Place -> {
+            val lat = value.lat
+            val lon = value.lon
+            if (lat == null || lon == null) JsonNull else NotionPlace(lat, lon, value.name, value.address).toJson()
+        }
         else -> JsonNull
     }
 }

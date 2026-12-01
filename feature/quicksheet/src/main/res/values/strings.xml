@@ -94,4 +94,14 @@
     <string name="vre_date_clear">날짜 지우기</string>
     <string name="vre_date_end_add">끝 날짜 추가</string>
     <string name="vre_date_end_clear">끝 날짜 지우기</string>
+    <string name="vre_person_unnamed">이름 없음</string>
+    <string name="vre_people_me">나(%1$s)</string>
+    <string name="vre_people_pick_me">전체 › 노션 연결에서 \'노션의 나\'를 고르면 여기서 나를 넣고 뺄 수 있어요</string>
+    <string name="vre_place_here">현재 위치 넣기</string>
+    <string name="vre_place_locating">위치 찾는 중…</string>
+    <string name="vre_place_failed">위치를 읽지 못했어요. 휴대폰 위치가 켜져 있는지 확인해 주세요</string>
+    <string name="vre_place_denied">위치 권한을 허용해야 현재 위치를 넣을 수 있어요</string>
+    <string name="vre_place_map">지도에서 보기</string>
+    <string name="vre_place_clear">지우기</string>
+    <string name="vre_place_no_map">지도 앱을 찾지 못했어요</string>
 </resources>

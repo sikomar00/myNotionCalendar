@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ysdoing.notioncal.core.data.APP_ZONE
+import com.ysdoing.notioncal.core.data.view.NotionPerson
 import com.ysdoing.notioncal.core.data.view.TypedDate
 import com.ysdoing.notioncal.core.data.view.ViewColumn
 import com.ysdoing.notioncal.core.designsystem.CheckboxRow
@@ -48,7 +49,7 @@ import java.time.LocalDate
  * 숫자 칸이 숫자가 아닌 글자일 때는 [onInvalid]로 알려 저장을 막는다.
  */
 @Composable
-internal fun PropField(column: ViewColumn, value: JsonElement?, onChange: (JsonElement?) -> Unit, onInvalid: (Boolean) -> Unit) {
+internal fun PropField(column: ViewColumn, value: JsonElement?, onChange: (JsonElement?) -> Unit, onInvalid: (Boolean) -> Unit, me: NotionPerson? = null) {
     when (column.type) {
         "title" -> TextProp(column, value, KeyboardType.Text, false, onChange)
         "rich_text" -> TextProp(column, value, KeyboardType.Text, true, onChange)
@@ -60,6 +61,8 @@ internal fun PropField(column: ViewColumn, value: JsonElement?, onChange: (JsonE
         "select", "status" -> SingleChoiceProp(column, value, onChange)
         "multi_select" -> MultiChoiceProp(column, value, onChange)
         "date" -> DateProp(column, value, onChange)
+        "people" -> PeopleProp(column, value, me, onChange)
+        "place" -> PlaceProp(column, value, onChange)
     }
 }
 

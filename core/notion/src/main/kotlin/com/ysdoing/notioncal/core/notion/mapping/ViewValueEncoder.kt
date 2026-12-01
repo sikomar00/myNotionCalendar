@@ -3,6 +3,7 @@ package com.ysdoing.notioncal.core.notion.mapping
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -34,6 +35,14 @@ private fun viewValue(type: String, value: JsonElement?): NotionValue? {
         "url", "email", "phone_number" -> NotionValue.Str(type, text)
         "multi_select" -> NotionValue.Choices((value as? JsonArray).orEmpty().mapNotNull(::viewOption))
         "date" -> (value as? JsonObject)?.let { NotionValue.DateRange(it.text("start"), it.text("end"), it.text("time_zone")) } ?: NotionValue.DateRange(null, null, null)
+        // PR 3단계: 사람은 `[{"id",…}]`(ID만 보낸다), 장소는 `{"lat","lon",…}`이고 비우기는 JsonNull.
+        // 모양이 틀리면 보내지 않는다(사람 목록이 아니면 비우는 쓰기가 되어 노션 값이 지워진다).
+        "people" -> (value as? JsonArray)?.let { list -> NotionValue.Users("people", list.mapNotNull { item -> (item as? JsonObject)?.text("id")?.let { NotionValue.User(it, null) } }) }
+        "place" -> when (value) {
+            null, is JsonNull -> NotionValue.Place(null, null, null, null)
+            is JsonObject -> value.number("lat")?.let { lat -> value.number("lon")?.let { lon -> NotionValue.Place(lat, lon, value.text("name"), value.text("address")) } }
+            else -> null
+        }
         else -> null
     }
 }
@@ -45,6 +54,8 @@ private fun viewOption(item: JsonElement): NotionValue.Option? = when (item) {
 }
 
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+
+private fun JsonObject.number(key: String): Double? = (this[key] as? JsonPrimitive)?.doubleOrNull
 
 /**
  * 새 항목(`POST /pages`)의 properties. [titleKey]·[dateKey]는 보내는 순간 스키마의 속성 이름이다. [date]는 yyyy-MM-dd이고

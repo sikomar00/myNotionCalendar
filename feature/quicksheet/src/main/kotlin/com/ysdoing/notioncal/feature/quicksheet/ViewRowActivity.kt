@@ -92,6 +92,7 @@ class ViewRowActivity : ComponentActivity() {
         val widgetId = intent.getIntExtra(AppIntents.EXTRA_APPWIDGET_ID, 0)
         setContent {
             val dynamicColor by remember { settings.settings.map { it.dynamicColor } }.collectAsStateWithLifecycle(false)
+            val me by remember { settings.settings.map { it.notionMe } }.collectAsStateWithLifecycle(null)
             NotionCalTheme(dynamicColor) {
                 val viewModel: ViewRowViewModel = hiltViewModel()
                 val state by remember(viewId, pageId) { viewModel.state(viewId, pageId) }.collectAsStateWithLifecycle(ViewRowState.Loading)
@@ -105,6 +106,7 @@ class ViewRowActivity : ComponentActivity() {
                         onClose = ::finish,
                         actions = actions,
                         onAction = { viewModel.apply(viewId, pageId, it) },
+                        me = me,
                     ),
                 )
             }

@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.core.data
 
+import com.ysdoing.notioncal.core.data.view.NotionPerson
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -81,6 +82,8 @@ data class AppSettings(
     val onboardingDone: Boolean = false,
     /** 하단 탭: 보이는 탭 이름을 순서대로(앱의 `HomeTab` 이름). null이면 기본(달력·오늘·기록·전체). 앱이 고르고 확인한다. */
     val homeTabs: List<String>? = null,
+    /** PR 3단계 '노션의 나': 사람 속성에 넣고 뺄 사람. 노션 연결 키로는 알 수 없어 설정에서 한 번 고른다. 고르기 전에는 null. */
+    val notionMe: NotionPerson? = null,
 ) {
     val filter: EventFilter get() = EventFilter(hiddenSourceIds, hiddenOptionKeys, hideDone)
 
@@ -140,6 +143,7 @@ class SettingsRepository @Inject constructor(
                 recordSection = prefs[RECORD_SECTION]?.let { runCatching { RecordSection.valueOf(it) }.getOrNull() } ?: RecordSection.HABIT,
                 onboardingDone = prefs[ONBOARDING_DONE] ?: false,
                 homeTabs = prefs[HOME_TABS]?.split(',')?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() },
+                notionMe = prefs[NOTION_ME_ID]?.takeIf { it.isNotBlank() }?.let { NotionPerson(it, prefs[NOTION_ME_NAME].orEmpty()) },
             )
         }
         .distinctUntilChanged()
@@ -263,6 +267,19 @@ class SettingsRepository @Inject constructor(
         dataStore.edit { if (tabs == null) it.remove(HOME_TABS) else it[HOME_TABS] = tabs.joinToString(",") }
     }
 
+    /** PR 3단계 '노션의 나'를 정하거나(사람) 지운다(null). */
+    suspend fun setNotionMe(person: NotionPerson?) {
+        dataStore.edit {
+            if (person == null) {
+                it.remove(NOTION_ME_ID)
+                it.remove(NOTION_ME_NAME)
+            } else {
+                it[NOTION_ME_ID] = person.id
+                it[NOTION_ME_NAME] = person.name
+            }
+        }
+    }
+
     suspend fun setOnboardingDone() {
         dataStore.edit { it[ONBOARDING_DONE] = true }
     }
@@ -310,6 +327,8 @@ class SettingsRepository @Inject constructor(
 
     private companion object {
         val WEEK_START = stringPreferencesKey("week_start")
+        val NOTION_ME_ID = stringPreferencesKey("notion_me_id")
+        val NOTION_ME_NAME = stringPreferencesKey("notion_me_name")
         val HIDE_DONE = booleanPreferencesKey("hide_done")
         val SYNC_INTERVAL = intPreferencesKey("sync_interval_minutes")
         val DEFAULT_SOURCE = stringPreferencesKey("default_data_source")

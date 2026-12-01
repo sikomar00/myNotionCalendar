@@ -38,10 +38,23 @@ class ViewValueEncoderTest {
 
     @Test
     fun unknownTypesAreNotWritten() {
-        // 읽기 전용(수식·롤업·자동 값)과 아직 보기 행에서 쓰지 않는 종류(관계형·사람·파일)는 보내지 않는다.
-        for (type in listOf("formula", "rollup", "created_time", "relation", "people", "files", "unique_id", "button")) {
+        // 읽기 전용(수식·롤업·자동 값)과 보기 행에서 쓰지 않는 종류(관계형·파일)는 보내지 않는다. 사람·장소도 모양이 틀리면 보내지 않는다.
+        for (type in listOf("formula", "rollup", "created_time", "relation", "people", "place", "files", "unique_id", "button")) {
             assertNull(type, encodeViewValue("Prop", type, JsonPrimitive("x")))
         }
+    }
+
+    @Test
+    fun peopleSendOnlyIdsAndPlaceSendsCoordinates() {
+        // PR 3단계: 사람은 이름을 들고 있어도 ID만 보낸다. 빈 목록은 모두 빼기다.
+        assertEquals(
+            json("""{"담당":{"people":[{"id":"u1"},{"id":"u2"}]}}"""),
+            encodeViewValue("담당", "people", json("""[{"id":"u1","name":"김"},{"id":"u2","name":"이"}]""")),
+        )
+        assertEquals(json("""{"담당":{"people":[]}}"""), encodeViewValue("담당", "people", json("[]")))
+        assertEquals(json("""{"곳":{"place":{"lat":37.5665,"lon":126.978}}}"""), encodeViewValue("곳", "place", json("""{"lat":37.5665,"lon":126.978}""")))
+        assertEquals(json("""{"곳":{"place":null}}"""), encodeViewValue("곳", "place", JsonNull))
+        assertNull(encodeViewValue("곳", "place", json("""{"name":"집"}"""))) // 위도·경도 없이는 쓸 수 없다
     }
 
     @Test

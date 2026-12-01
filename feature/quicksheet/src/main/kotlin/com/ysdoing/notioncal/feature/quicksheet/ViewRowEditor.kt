@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.feature.quicksheet
 
+import com.ysdoing.notioncal.core.data.view.NotionPerson
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -53,6 +54,8 @@ class ViewRowActions(
     val onClose: () -> Unit,
     val actions: List<ViewAction> = emptyList(),
     val onAction: suspend (ViewAction) -> Boolean = { false },
+    /** PR 3단계 '노션의 나'(설정 › 노션 연결에서 고른 사람). 사람 속성에 넣고 뺀다. 고르기 전에는 null. */
+    val me: NotionPerson? = null,
 )
 
 /**
@@ -121,6 +124,7 @@ fun ViewRowEditor(
                         prop.column, edits[id],
                         onChange = { value -> edits = if (value == null) edits - id else edits + (id to value) },
                         onInvalid = { bad -> invalid = if (bad) (invalid - id) + id else invalid - id },
+                        me = actions.me,
                     )
                 }
                 is RowProp.Locked -> LockedProp(prop)

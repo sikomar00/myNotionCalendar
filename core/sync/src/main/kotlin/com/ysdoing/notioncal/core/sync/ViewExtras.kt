@@ -179,7 +179,7 @@ internal fun withChartRole(columns: List<ViewColumn>, schema: DataSourceDto, con
     config ?: return columns
     val ids = listOf("x_axis", "y_axis", "value").mapNotNull { key -> ((config[key] as? JsonObject)?.get("property_id") as? JsonPrimitive)?.contentOrNull }.distinct()
     val added = ids.filter { id -> columns.none { it.id == id } }.mapNotNull { id ->
-        schema.properties.values.firstOrNull { it.id == id && it.type in ViewColumn.INFO_TYPES }?.let(::viewColumn)?.copy(role = ViewColumn.ROLE_CHART)
+        schema.properties.values.firstOrNull { it.id == id && it.type in ViewColumn.ROLE_TYPES }?.let(::viewColumn)?.copy(role = ViewColumn.ROLE_CHART)
     }
     return columns + added
 }
@@ -191,7 +191,7 @@ internal fun withChartRole(columns: List<ViewColumn>, schema: DataSourceDto, con
 internal fun withFilterRole(columns: List<ViewColumn>, schema: DataSourceDto, filter: ViewFilter): List<ViewColumn> {
     val missing = filter.propertyIds().filter { id -> columns.none { it.id == id } }
     val added = missing.mapNotNull { id ->
-        schema.properties.values.firstOrNull { it.id == id && it.type in ViewColumn.INFO_TYPES }?.let(::viewColumn)?.copy(role = ViewColumn.ROLE_FILTER)
+        schema.properties.values.firstOrNull { it.id == id && it.type in ViewColumn.ROLE_TYPES }?.let(::viewColumn)?.copy(role = ViewColumn.ROLE_FILTER)
     }
     return columns + added
 }

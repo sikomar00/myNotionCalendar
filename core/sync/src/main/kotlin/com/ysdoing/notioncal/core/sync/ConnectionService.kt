@@ -1,5 +1,8 @@
 package com.ysdoing.notioncal.core.sync
 
+import com.ysdoing.notioncal.core.data.db.ViewDao
+import com.ysdoing.notioncal.core.data.view.NotionPeople
+import com.ysdoing.notioncal.core.data.view.NotionPerson
 import com.ysdoing.notioncal.core.data.IoDispatcher
 import com.ysdoing.notioncal.core.data.SecretStore
 import com.ysdoing.notioncal.core.data.LedgerPropIds
@@ -104,6 +107,7 @@ class ConnectionService @Inject constructor(
     private val scheduler: SyncScheduler,
     @IoDispatcher private val io: CoroutineDispatcher,
     private val dataSources: DataSourceRepository,
+    private val viewDao: ViewDao,
 ) {
     suspend fun hasToken(): Boolean = withContext(io) { !secretStore.token().isNullOrBlank() }
 
@@ -119,6 +123,20 @@ class ConnectionService @Inject constructor(
         } catch (e: NotionException) {
             ConnectionResult.Failed(e.error)
         }
+    }
+
+    /**
+     * PR 3단계 '노션의 나' 후보: 받아 둔 보기 행의 사람 값과, 통합에 '사용자 정보 읽기' 권한이 있으면 워크스페이스 사람 목록.
+     * 권한이 없거나(403) 연결이 안 되면 행에서 찾은 사람만 돌려준다. 이름순, 같은 사람은 한 번.
+     */
+    suspend fun peopleCandidates(): List<NotionPerson> = withContext(io) {
+        val fromRows = NotionPeople.candidates(viewDao.allTyped())
+        val fromWorkspace = try {
+            client.people().map { NotionPerson(it.id, it.name.orEmpty()) }.filter { it.name.isNotBlank() }
+        } catch (_: NotionException) {
+            emptyList()
+        }
+        (fromWorkspace + fromRows).distinctBy { it.id }.sortedBy { it.name.lowercase(Locale.ROOT) }
     }
 
     /** NS-02: 링크를 붙여넣지 않고 고르도록, 이 연결에 공유된 DB 목록(읽기만). */

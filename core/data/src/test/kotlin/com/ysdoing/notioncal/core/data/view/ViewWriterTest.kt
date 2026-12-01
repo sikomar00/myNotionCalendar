@@ -45,6 +45,8 @@ class ViewWriterTest {
             listOf(ViewChoice("o1", "할 일", "To-do"), ViewChoice("o2", "진행 중", "In progress"), ViewChoice("o3", "완료", "Complete")),
         ),
         ViewColumn("pg", "Pages", "number"),
+        ViewColumn("pp", "Owner", "people"),
+        ViewColumn("pl", "Where", "place"),
     )
     private val snapshot = ViewSnapshotEntity(
         "v1", "ds", "할 일", "table", columns = listOf("Name", "Done", "Status", "Pages").joinToString(sep), syncedAt = 1,
@@ -96,6 +98,20 @@ class ViewWriterTest {
         assertEquals(clock.millis(), write.createdAt)
         assertEquals(1, widgetUpdates) // 위젯이 바로 다시 그린다
         assertEquals(1, requests) // 보내 달라는 요청
+    }
+
+    @Test
+    fun peopleAndPlaceAreSetLocallyAndQueuedLikeOtherProperties() = runTest {
+        // PR 3단계: 편집 시트가 '나'를 넣거나 현재 위치를 넣으면 같은 보기 쓰기 큐(view_writes)로 간다.
+        val me = NotionPeople.toJson(listOf(NotionPerson("u-me", "나영")))
+        assertTrue(writer().set("v1", "p1", "pp", me))
+        assertTrue(writer().set("v1", "p1", "pl", NotionPlace(37.5665, 126.978).toJson()))
+        val typed = ViewJson.typed(db.viewDao().row("v1", "p1")!!.typed)
+        assertEquals(me, typed["pp"])
+        assertEquals(37.5665, NotionPlace.of(typed["pl"])!!.lat, 0.0)
+        assertEquals(2, db.viewDao().pendingWrites("v1"))
+        assertEquals("people", db.viewDao().firstWrite()!!.propType)
+        assertFalse(writer().set("v1", "p1", "pl", JsonPrimitive("서울"))) // 위도·경도가 없는 값은 쌓지 않는다
     }
 
     @Test

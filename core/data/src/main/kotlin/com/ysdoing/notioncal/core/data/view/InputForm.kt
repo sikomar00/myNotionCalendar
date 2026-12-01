@@ -80,7 +80,7 @@ data class InputForm(
 
     companion object {
         /** 양식에 담을 수 있는 속성: 앱에서 쓸 수 있는 종류에서 제목(늘 있다)과 날짜(날짜 칩)를 뺀 것. */
-        fun editable(columns: List<ViewColumn>): List<ViewColumn> = columns.filter { it.writable && it.type != "title" && it.type != "date" }
+        fun editable(columns: List<ViewColumn>): List<ViewColumn> = columns.filter { it.writable && it.type in ViewColumn.ROLE_TYPES && it.type != "title" && it.type != "date" } // 사람·장소는 편집 시트에서만
 
         /**
          * 새 항목 시트·입력 양식이 다루는 속성: 보기에 보이지 않으면서 필터·보드·책 쪽수용으로만 쓰기 정보에 따라온 것(role이 있는 열)은 뺀다.

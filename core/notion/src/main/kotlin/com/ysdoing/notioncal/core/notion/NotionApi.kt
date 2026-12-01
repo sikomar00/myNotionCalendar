@@ -11,6 +11,7 @@ import com.ysdoing.notioncal.core.notion.dto.SearchRequestDto
 import com.ysdoing.notioncal.core.notion.dto.SearchResponseDto
 import com.ysdoing.notioncal.core.notion.dto.UpdatePageDto
 import com.ysdoing.notioncal.core.notion.dto.UserDto
+import com.ysdoing.notioncal.core.notion.dto.UserListDto
 import com.ysdoing.notioncal.core.notion.dto.ViewDto
 import com.ysdoing.notioncal.core.notion.dto.ViewListDto
 import com.ysdoing.notioncal.core.notion.dto.ViewQueryDto
@@ -26,6 +27,10 @@ import retrofit2.http.Query
 interface NotionApi {
     @GET("v1/users/me")
     suspend fun me(): UserDto
+
+    /** PR 3단계 '노션의 나' 후보. 통합에 '사용자 정보 읽기' 권한이 없으면 403이다. */
+    @GET("v1/users")
+    suspend fun users(@Query("start_cursor") startCursor: String?, @Query("page_size") pageSize: Int = 100): UserListDto
 
     @GET("v1/databases/{id}")
     suspend fun database(@Path("id") databaseId: String): DatabaseDto

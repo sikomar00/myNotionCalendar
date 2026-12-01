@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.settings
 
+import com.ysdoing.notioncal.core.data.view.NotionPerson
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ysdoing.notioncal.HomeTab
@@ -214,7 +215,13 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** S25-10 Material You 색 켜기·끄기. */
+    /** PR 3단계 '노션의 나' 후보(받아 둔 행의 사람 + 권한이 있으면 워크스페이스 사람). 네트워크는 sync 모듈이 한다. */
+    suspend fun peopleCandidates(): List<NotionPerson> = connection.peopleCandidates()
+
+    fun setNotionMe(person: NotionPerson?) {
+        viewModelScope.launch { settingsRepository.setNotionMe(person) }
+    }
+
     /** 하단 탭 보이기·순서. null이면 기본으로. */
     fun setHomeTabs(tabs: List<HomeTab>?) {
         viewModelScope.launch { settingsRepository.setHomeTabs(tabs?.map { it.name }) }

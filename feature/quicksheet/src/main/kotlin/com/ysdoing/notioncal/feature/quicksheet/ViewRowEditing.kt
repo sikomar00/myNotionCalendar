@@ -1,5 +1,7 @@
 package com.ysdoing.notioncal.feature.quicksheet
 
+import com.ysdoing.notioncal.core.data.view.NotionPeople
+import com.ysdoing.notioncal.core.data.view.NotionPlace
 import com.ysdoing.notioncal.core.data.view.NumberFormats
 import com.ysdoing.notioncal.core.data.view.TypedDate
 import com.ysdoing.notioncal.core.data.view.ViewBoard
@@ -38,11 +40,21 @@ private val COMPUTED_TYPES = setOf("formula", "rollup", "created_time", "created
 /** 보기의 표시 속성을 순서대로 편집/잠금으로 가른다. 쓰기 정보([ViewBoard.columnInfo])에서 이름으로 짝을 짓는다(한 DB 안에서 속성 이름은 겹치지 않는다). */
 internal fun rowProps(board: ViewBoard, row: ViewRow): List<RowProp> = board.columns.mapIndexed { index, name ->
     val column = board.columnInfo.firstOrNull { it.name == name }
-    if (column != null && column.writable) {
+    if (column != null && column.writable && canEditHere(column, row)) {
         RowProp.Editable(column)
     } else {
         RowProp.Locked(name, row.cells.getOrNull(index).orEmpty(), if (column?.type in COMPUTED_TYPES) LockReason.COMPUTED else LockReason.ELSEWHERE)
     }
+}
+
+/**
+ * PR 3단계 사람·장소는 이 행에 값이 받아져 있을 때만 고친다: 이 기능 전에 받은 행은 값이 없어(빈 값으로 보여) 고치면 노션 값을 덮어쓴다.
+ * 다음 동기화 뒤에 고칠 수 있다. 사람이 [NotionPeople.MAX]명 이상이면 잘렸을 수 있어 고치지 않는다(나머지가 지워진다).
+ */
+private fun canEditHere(column: ViewColumn, row: ViewRow): Boolean = when (column.type) {
+    "people" -> column.id in row.typed && NotionPeople.of(row.typed[column.id]).size < NotionPeople.MAX
+    "place" -> column.id in row.typed
+    else -> true
 }
 
 /**
@@ -60,6 +72,8 @@ private fun canonical(column: ViewColumn, value: JsonElement?): Any? = when (col
     "select", "status" -> (value as? JsonPrimitive)?.contentOrNull
     "multi_select" -> (value as? JsonArray).orEmpty().map(::optionKey).toSet()
     "date" -> TypedDate.parse(value)
+    "people" -> NotionPeople.of(value).map { it.id }.toSet()
+    "place" -> NotionPlace.of(value)?.let { it.lat to it.lon }
     else -> value
 }
 

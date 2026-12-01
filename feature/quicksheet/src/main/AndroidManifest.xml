@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- PR 3단계 장소 속성의 '현재 위치 넣기'(편집 시트). 누를 때만 묻고, 사용자가 대략 위치만 허용해도 된다. 백그라운드 위치는 쓰지 않는다. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
     <application>
         <!--
           위젯 위에 뜨는 반투명 퀵 시트(WI-01·02·05). 같은 앱의 PendingIntent로만 열므로 exported=false.

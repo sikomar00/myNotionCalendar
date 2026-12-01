@@ -1,5 +1,7 @@
 package com.ysdoing.notioncal.feature.viewer
 
+import com.ysdoing.notioncal.core.data.view.NotionPerson
+import com.ysdoing.notioncal.core.data.SettingsRepository
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -25,7 +27,12 @@ class ViewerViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
     views: ViewRepository,
     private val writer: ViewWriter,
+    settings: SettingsRepository,
 ) : ViewModel() {
+    /** PR 3단계 '노션의 나'(편집 시트가 사람 속성에 넣고 뺀다). */
+    val me: StateFlow<NotionPerson?> = settings.settings.map { it.notionMe }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val state: StateFlow<ViewerState> = savedState.getStateFlow(VIEW_ID, "")
         .flatMapLatest { views.observe(it) }
         .map { board -> if (board == null) ViewerState.Missing else ViewerState.Ready(board) }

@@ -87,7 +87,10 @@ internal data class PageGroup(
 
 /** 카테고리 페이지의 카드 묶음. 모든 항목이 정확히 한 번, [itemsOf] 순서대로 나온다(SettingsCategoriesTest). */
 internal fun pageGroups(tab: SettingsTab): List<PageGroup> = when (tab) {
-    SettingsTab.CONNECTION -> listOf(PageGroup(null, listOf(SettingsItem.TOKEN)))
+    SettingsTab.CONNECTION -> listOf(
+        PageGroup(null, listOf(SettingsItem.TOKEN)),
+        PageGroup(R.string.settings_section_me, listOf(SettingsItem.NOTION_ME), footer = R.string.settings_me_note),
+    )
     SettingsTab.DATABASE -> listOf(
         PageGroup(null, listOf(SettingsItem.DATABASES), framed = false),
         PageGroup(null, listOf(SettingsItem.DEFAULT_DATABASE), framed = false),
@@ -141,6 +144,7 @@ private fun SettingItem(item: SettingsItem, viewModel: SettingsViewModel, action
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     when (item) {
         SettingsItem.TOKEN -> TokenItem(viewModel, actions)
+        SettingsItem.NOTION_ME -> NotionMeItem(settings.notionMe, viewModel::peopleCandidates, viewModel::setNotionMe)
         SettingsItem.DATABASES -> DatabasesItem(viewModel, actions)
         SettingsItem.DEFAULT_DATABASE -> DefaultDatabaseItem(settings.defaultDataSourceId, viewModel)
         SettingsItem.DDAY -> ListRow(stringResource(R.string.settings_open_dday), onClick = actions.onOpenDday)

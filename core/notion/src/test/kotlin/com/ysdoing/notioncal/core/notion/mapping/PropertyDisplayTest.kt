@@ -34,6 +34,8 @@ class PropertyDisplayTest {
     fun linksPeopleAndCounts() {
         assertEquals("https://a.b", show("""{"type":"url","url":"https://a.b"}"""))
         assertEquals("김, 이", show("""{"type":"people","people":[{"name":"김"},{"name":"이"}]}"""))
+        assertEquals("서울", show("""{"type":"place","place":{"lat":37.5,"lon":127.0,"name":"서울"}}"""))
+        assertEquals("37.5665, 126.9780", show("""{"type":"place","place":{"lat":37.5665,"lon":126.978}}""")) // 이름·주소가 없으면 좌표
         assertEquals("2개", show("""{"type":"relation","relation":[{"id":"a"},{"id":"b"}],"has_more":false}"""))
         assertEquals("", show("""{"type":"files","files":[]}"""))
         assertEquals("1개", show("""{"type":"files","files":[{"name":"x"}]}"""))

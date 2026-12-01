@@ -54,6 +54,9 @@ data class SharedDataSources(val items: List<SharedDataSource>, val truncated: B
 /** 공유 DB 검색을 받는 최대 쪽 수(쪽당 100개). */
 internal const val MAX_SEARCH_PAGES = 5
 
+/** PR 3단계 사람 목록은 이만큼(100명씩)만 받는다. */
+internal const val MAX_USER_PAGES = 3
+
 /**
  * [NotionApi] 호출을 감싸 실패를 [NotionException]으로 바꾼다.
  * API(OkHttp·SSL 초기화)는 첫 호출 때 만든다. 화면 ViewModel이 메인 스레드에서 이 클래스를 주입받아도
@@ -69,6 +72,20 @@ class NotionClient @Inject constructor(
     private val api: NotionApi get() = apiLazy.get()
 
     suspend fun me(): UserDto = call { api.me() }
+
+    /** PR 3단계: 워크스페이스의 사람(봇 제외). 많아야 몇 쪽이라 [MAX_USER_PAGES]쪽까지만 받는다. */
+    suspend fun people(): List<UserDto> {
+        val found = mutableListOf<UserDto>()
+        var cursor: String? = null
+        var pages = 0
+        do {
+            val page = call { api.users(cursor) }
+            found += page.results.filter { it.type == "person" }
+            cursor = page.nextCursor.takeIf { page.hasMore }
+            pages++
+        } while (cursor != null && pages < MAX_USER_PAGES)
+        return found
+    }
 
     suspend fun database(databaseId: String): DatabaseDto = call { api.database(databaseId) }
 

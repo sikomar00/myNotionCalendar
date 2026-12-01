@@ -47,6 +47,9 @@ sealed interface NotionValue {
     /** 롤업: 숫자·날짜는 [result], 목록은 [items]. */
     data class Rollup(val function: String?, val result: NotionValue?, val items: List<NotionValue>?) : NotionValue { override val type get() = "rollup" }
     data class UniqueId(val prefix: String?, val number: Long?) : NotionValue { override val type get() = "unique_id" }
+
+    /** 장소(PR 3단계). [lat]·[lon]이 null이면 비어 있다(쓰면 지운다). 노션은 위도·경도를 꼭 받고 주소 검색은 하지 않는다. */
+    data class Place(val lat: Double?, val lon: Double?, val name: String?, val address: String?) : NotionValue { override val type get() = "place" }
     data class Raw(override val type: String, val json: JsonObject) : NotionValue
 }
 
@@ -75,7 +78,8 @@ object PropertyCodec {
         "relation" -> NotionValue.Relation(relationIds(value), (whole["has_more"] as? JsonPrimitive)?.booleanOrNull == true)
         "rollup" -> rollup(value)
         "unique_id" -> uniqueId(value)
-        else -> NotionValue.Raw(type, whole) // 확인·버튼·장소와 모르는 유형은 원본 그대로
+        "place" -> place(value)
+        else -> NotionValue.Raw(type, whole) // 확인·버튼과 모르는 유형은 원본 그대로
     }
 
     private fun richText(value: JsonElement?): String =
@@ -122,6 +126,13 @@ object PropertyCodec {
         return NotionValue.Rollup(obj.strOrNull("function"), if (items == null) nested(obj) else null, items)
     }
 
+    private fun place(value: JsonElement?): NotionValue.Place {
+        val obj = value.asObject()
+        val lat = (obj?.get("lat") as? JsonPrimitive)?.doubleOrNull
+        val lon = (obj?.get("lon") as? JsonPrimitive)?.doubleOrNull
+        return if (lat == null || lon == null) NotionValue.Place(null, null, null, null) else NotionValue.Place(lat, lon, obj.strOrNull("name"), obj.strOrNull("address"))
+    }
+
     private fun uniqueId(value: JsonElement?): NotionValue.UniqueId {
         val obj = value.asObject()
         return NotionValue.UniqueId(obj?.strOrNull("prefix"), (obj?.get("number") as? JsonPrimitive)?.longOrNull)
@@ -139,6 +150,7 @@ object PropertyCodec {
             is NotionValue.Check -> JsonPrimitive(value.checked)
             is NotionValue.Str -> if (value.type in WRITABLE_STRINGS) value.value?.let(::JsonPrimitive) ?: JsonNull else return null
             is NotionValue.Relation -> if (value.hasMore) return null else idList(value.ids) // 25개로 잘린 목록을 쓰면 나머지 연결이 지워진다
+            is NotionValue.Place -> placePayload(value) ?: return null
             is NotionValue.Formula, is NotionValue.Rollup, is NotionValue.UniqueId, is NotionValue.Raw -> return null
         }
         return buildJsonObject { put(value.type, payload) }
@@ -175,6 +187,19 @@ object PropertyCodec {
             put("start", start)
             date.end?.let { put("end", it) }
             date.timeZone?.let { put("time_zone", it) }
+        }
+    }
+
+    /** 장소: 비었으면 JsonNull(지우기), 위도·경도가 범위 밖이면 쓸 수 없다(null). 이름·주소는 있으면 함께. */
+    private fun placePayload(value: NotionValue.Place): JsonElement? {
+        val lat = value.lat ?: return JsonNull
+        val lon = value.lon ?: return JsonNull
+        if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
+        return buildJsonObject {
+            put("lat", lat)
+            put("lon", lon)
+            value.name?.let { put("name", it) }
+            value.address?.let { put("address", it) }
         }
     }
 

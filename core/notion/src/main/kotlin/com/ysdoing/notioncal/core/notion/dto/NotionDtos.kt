@@ -15,6 +15,13 @@ data class UserDto(
 )
 
 @Serializable
+data class UserListDto(
+    val results: List<UserDto> = emptyList(),
+    @SerialName("next_cursor") val nextCursor: String? = null,
+    @SerialName("has_more") val hasMore: Boolean = false,
+)
+
+@Serializable
 data class RichTextDto(
     @SerialName("plain_text") val plainText: String = "",
 )

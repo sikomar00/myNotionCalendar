@@ -62,6 +62,8 @@ data class ViewColumn(
         "title", "rich_text", "url", "email", "phone_number" -> (value as? JsonPrimitive)?.contentOrNull.orEmpty()
         "multi_select" -> (value as? JsonArray).orEmpty().joinToString(", ") { optionName(it) }
         "date" -> (value as? JsonObject)?.let { dateText(it) }.orEmpty()
+        "people" -> NotionPeople.of(value).joinToString(", ") { it.name }
+        "place" -> NotionPlace.of(value)?.label().orEmpty()
         else -> ""
     }
 
@@ -90,6 +92,9 @@ data class ViewColumn(
             "number" -> value is JsonNull || (value as? JsonPrimitive)?.doubleOrNull != null
             "multi_select" -> value is JsonArray && value.all { item -> item is JsonObject || ((item as? JsonPrimitive)?.takeIf { it.isString }?.let { knownOption(it.content) } == true) }
             "date" -> value is JsonNull || ((value as? JsonObject)?.get("start") as? JsonPrimitive)?.isString == true
+            // PR 3단계: 사람은 ID가 있는 사람 목록(25명 넘게는 쓰지 않는다: 잘린 목록을 쓰면 나머지가 지워진다), 장소는 위도·경도가 맞는 값이나 비우기.
+            "people" -> value is JsonArray && value.size <= NotionPeople.MAX && value.all { NotionPeople.personOf(it) != null }
+            "place" -> value is JsonNull || NotionPlace.of(value) != null
             else -> false
         }
     }
@@ -127,15 +132,21 @@ data class ViewColumn(
         fun dateColumnOf(columns: List<ViewColumn>): ViewColumn? =
             columns.firstOrNull { it.type == "date" && it.role == ROLE_DATE } ?: columns.firstOrNull { it.type == "date" && it.role.isEmpty() }
 
-        /** 앱에서 쓸 수 있는 속성 유형(PRD §5.8 MVP 편집: 제목·텍스트·숫자·선택·다중 선택·상태·날짜·체크박스·URL·이메일·전화). */
-        val WRITABLE_TYPES = setOf("title", "rich_text", "number", "select", "multi_select", "status", "date", "checkbox", "url", "email", "phone_number")
+        /**
+         * 보기의 숨은 속성(필터·묶음·날짜·차트 역할)으로 쓰기 정보에 담는 유형. 필터 판정·보드 묶음·차트 집계가 아는 유형만이다
+         * (PRD §5.8 MVP 편집: 제목·텍스트·숫자·선택·다중 선택·상태·날짜·체크박스·URL·이메일·전화).
+         */
+        val ROLE_TYPES = setOf("title", "rich_text", "number", "select", "multi_select", "status", "date", "checkbox", "url", "email", "phone_number")
+
+        /** 앱에서 쓸 수 있는 속성 유형: MVP 유형([ROLE_TYPES])에 PR 3단계 사람('나' 넣기·빼기)·장소(현재 위치)를 더한다. 편집 시트에서만 고친다. */
+        val WRITABLE_TYPES = ROLE_TYPES + setOf("people", "place")
         private val OPTION_TYPES = setOf("select", "status")
 
         /** columnInfo에 담는 종류. 제목·날짜는 새 항목을 만들 때도 쓴다. */
         val INFO_TYPES = WRITABLE_TYPES
 
         /** 읽기 전용이라도 보이는 열이면 쓰기 정보에 담아 편집 시트가 잠금 줄로 보여 준다(ED-02). 이 종류는 [writable]이 false다. */
-        val DISPLAY_ONLY_TYPES = setOf("formula", "rollup", "created_time", "created_by", "last_edited_time", "last_edited_by", "unique_id", "relation", "people", "files")
+        val DISPLAY_ONLY_TYPES = setOf("formula", "rollup", "created_time", "created_by", "last_edited_time", "last_edited_by", "unique_id", "relation", "files")
     }
 }
 

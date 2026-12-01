@@ -161,6 +161,10 @@ abstract class ViewDao {
     @Query("SELECT * FROM view_rows WHERE viewId = :viewId ORDER BY position")
     abstract suspend fun rows(viewId: String): List<ViewRowEntity>
 
+    /** 모든 보기 행의 값 JSON(PR 3단계 '노션의 나' 후보를 사람 값에서 찾는다). */
+    @Query("SELECT typed FROM view_rows")
+    abstract suspend fun allTyped(): List<String>
+
     @Upsert
     abstract suspend fun upsert(view: ViewSnapshotEntity)
 

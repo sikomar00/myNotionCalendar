@@ -30,6 +30,7 @@ private fun fromType(type: String, value: JsonElement?): String = when (type) {
     "rollup" -> rollup(value)
     "relation" -> count(value)
     "files" -> count(value)
+    "place" -> place(value)
     "unique_id" -> (value as? JsonObject)?.let { listOf(it.str("prefix"), number(it["number"])).filter(String::isNotEmpty).joinToString("-") }.orEmpty()
     else -> ""
 }
@@ -50,6 +51,16 @@ private fun date(value: JsonElement?): String {
 private fun people(value: JsonElement?): String = when (value) {
     is JsonArray -> value.joinToString(", ") { it.str("name") }
     else -> value.str("name")
+}
+
+/** 장소: 이름, 없으면 주소, 둘 다 없으면 위도·경도(소수 넷째 자리). 앱의 `NotionPlace.label`과 같은 글자다. */
+private fun place(value: JsonElement?): String {
+    val obj = value as? JsonObject ?: return ""
+    obj.str("name").takeIf { it.isNotBlank() }?.let { return it }
+    obj.str("address").takeIf { it.isNotBlank() }?.let { return it }
+    val lat = (obj["lat"] as? JsonPrimitive)?.doubleOrNull ?: return ""
+    val lon = (obj["lon"] as? JsonPrimitive)?.doubleOrNull ?: return ""
+    return String.format(java.util.Locale.ROOT, "%.4f, %.4f", lat, lon)
 }
 
 private fun count(value: JsonElement?): String = (value as? JsonArray)?.takeIf { it.isNotEmpty() }?.let { "${it.size}개" }.orEmpty()

@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.feature.viewer
 
+import com.ysdoing.notioncal.core.data.view.NotionPerson
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +58,7 @@ sealed interface ViewerState {
 @Composable
 fun ViewerRoute(onBack: () -> Unit, viewModel: ViewerViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val me by viewModel.me.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
     ViewerContent(
@@ -64,6 +66,7 @@ fun ViewerRoute(onBack: () -> Unit, viewModel: ViewerViewModel = hiltViewModel()
         onOpen = { url -> runCatching { uriHandler.openUri(url) }.onFailure { Toast.makeText(context, R.string.viewer_open_failed, Toast.LENGTH_SHORT).show() } },
         onSave = viewModel::save,
         onTrash = viewModel::trash,
+        me = me,
     )
 }
 
@@ -75,6 +78,7 @@ fun ViewerContent(
     onOpen: (String) -> Unit,
     onSave: suspend (pageId: String, changes: Map<String, JsonElement>) -> Boolean = { _, _ -> false },
     onTrash: suspend (pageId: String) -> Unit = {},
+    me: NotionPerson? = null,
 ) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     val title = (state as? ViewerState.Ready)?.board?.name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.viewer_title_fallback)
@@ -110,6 +114,7 @@ fun ViewerContent(
                 onTrash = { onTrash(editing.pageId) },
                 onOpen = onOpen,
                 onClose = { selected = null },
+                me = me,
             ),
         )
     }

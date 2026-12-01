@@ -16,6 +16,7 @@ import com.ysdoing.notioncal.core.data.SettingsTab
  */
 enum class SettingsItem(val tab: SettingsTab) {
     TOKEN(SettingsTab.CONNECTION),
+    NOTION_ME(SettingsTab.CONNECTION),
     DATABASES(SettingsTab.DATABASE),
     DEFAULT_DATABASE(SettingsTab.DATABASE),
     DDAY(SettingsTab.DATABASE),

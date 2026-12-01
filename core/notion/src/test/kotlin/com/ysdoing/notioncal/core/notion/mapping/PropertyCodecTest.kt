@@ -79,8 +79,8 @@ class PropertyCodecTest {
     }
 
     @Test
-    fun verificationButtonPlaceAndUnknownTypesKeepTheOriginalJson() {
-        for (name in listOf("verification", "button", "place", "future_type")) {
+    fun verificationButtonAndUnknownTypesKeepTheOriginalJson() {
+        for (name in listOf("verification", "button", "future_type")) {
             val value = decode(name)
             assertTrue("$name: ${value::class.simpleName}", value is NotionValue.Raw)
             assertEquals(prop(name), (value as NotionValue.Raw).json) // 원본을 그대로 쥔다
@@ -138,9 +138,19 @@ class PropertyCodecTest {
 
     @Test
     fun readOnlyAndUnwritableTypesEncodeToNull() {
-        for (name in listOf("formula", "rollup", "rollup_array", "created_time", "created_by", "last_edited_time", "last_edited_by", "unique_id", "verification", "button", "place", "future_type", "files_hosted")) {
+        for (name in listOf("formula", "rollup", "rollup_array", "created_time", "created_by", "last_edited_time", "last_edited_by", "unique_id", "verification", "button", "future_type", "files_hosted")) {
             assertNull(name, PropertyCodec.encode(decode(name)))
         }
+    }
+
+    @Test
+    fun placeDecodesAndEncodesLatitudeLongitudeAndName() {
+        // PR 3단계: 노션은 장소에 위도·경도를 꼭 받는다. 비운 값은 null로 보내 지운다.
+        assertEquals(NotionValue.Place(37.5, 127.0, "서울", null), decode("place"))
+        assertEquals(json("""{"place":{"lat":37.5,"lon":127.0,"name":"서울"}}"""), PropertyCodec.encode(decode("place")))
+        assertEquals(json("""{"place":null}"""), PropertyCodec.encode(NotionValue.Place(null, null, null, null)))
+        assertNull(PropertyCodec.encode(NotionValue.Place(91.0, 0.0, null, null))) // 범위 밖은 보내지 않는다
+        assertEquals(NotionValue.Place(null, null, null, null), PropertyCodec.decode(json("""{"type":"place","place":null}""").jsonObject))
     }
 
     @Test
