@@ -102,7 +102,7 @@ internal fun AddViewContent(ui: AddViewUi, registered: List<ViewSnapshotEntity>?
         Text(stringResource(R.string.add_view_limits), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val result = ui.result
         if (result == null) {
-            SharedDatabaseList(ui.shared, onPick = actions.onPick, onRetry = actions.onRetryShared, enabled = !ui.loading)
+            SharedDatabaseList(ui.shared, onPick = actions.onPick, onRetry = actions.onRetryShared, enabled = !ui.loading, lockRegistered = false)
             if (ui.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             SubSection(stringResource(R.string.add_db_or_link))
             OutlinedTextField(

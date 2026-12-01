@@ -43,6 +43,15 @@ class AddViewContentTest {
     }
 
     @Test
+    fun aDatabaseAlreadyRegisteredAsASourceCanStillGiveItsViews() {
+        // 일정·습관·가계부로 등록한 DB도 노션 보기는 따로 놓을 수 있다('등록됨'으로 막지 않는다).
+        show(AddViewUi(shared = SharedListUi(databases = listOf(books.copy(registered = true)))))
+        compose.onNodeWithText("등록됨").assertDoesNotExist()
+        compose.onNodeWithText("Books").performScrollTo().performClick()
+        assertEquals(listOf("pick:db-books"), calls)
+    }
+
+    @Test
     fun aLoadedDatabaseFoldsTheListAndOffersAnotherPick() {
         val views = ViewListResult.Ok("ds-books", "Books", listOf(ViewOption("v1", "읽는 중", "board", registered = false)))
         show(AddViewUi(result = views, shared = SharedListUi(databases = listOf(books))))

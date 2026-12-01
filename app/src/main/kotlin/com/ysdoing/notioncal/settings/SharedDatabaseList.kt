@@ -38,7 +38,14 @@ import com.ysdoing.notioncal.core.sync.SharedDatabase
  * 이미 등록한 DB는 흐린 글자 '등록됨'으로 두고 누를 수 없다(같은 DB를 두 번 등록하지 않게, 속성을 바꾸려면 설정 카드의 '속성 연결').
  */
 @Composable
-internal fun SharedDatabaseList(state: SharedListUi, onPick: (SharedDatabase) -> Unit, onRetry: () -> Unit, enabled: Boolean = true) {
+internal fun SharedDatabaseList(
+    state: SharedListUi,
+    onPick: (SharedDatabase) -> Unit,
+    onRetry: () -> Unit,
+    enabled: Boolean = true,
+    /** 데이터베이스 추가에서는 이미 등록한 DB를 '등록됨'으로 막는다. 노션 보기 추가는 등록한 DB의 보기도 고르니 막지 않는다. */
+    lockRegistered: Boolean = true,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SubSection(stringResource(R.string.add_db_pick_title))
         when {
@@ -51,7 +58,7 @@ internal fun SharedDatabaseList(state: SharedListUi, onPick: (SharedDatabase) ->
                 Text(stringResource(R.string.add_db_pick_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             else -> {
-                SearchableRows(state.databases, enabled, onPick)
+                SearchableRows(state.databases, enabled, lockRegistered, onPick)
                 if (state.truncated) {
                     Text(stringResource(R.string.add_db_pick_truncated), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -62,7 +69,7 @@ internal fun SharedDatabaseList(state: SharedListUi, onPick: (SharedDatabase) ->
 
 /** 이름 검색 칸 + 걸러진 줄. 받아 둔 목록 안에서만 거른다(노션을 다시 부르지 않는다). */
 @Composable
-private fun SearchableRows(databases: List<SharedDatabase>, enabled: Boolean, onPick: (SharedDatabase) -> Unit) {
+private fun SearchableRows(databases: List<SharedDatabase>, enabled: Boolean, lockRegistered: Boolean, onPick: (SharedDatabase) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     OutlinedTextField(
         value = query,
@@ -76,7 +83,7 @@ private fun SearchableRows(databases: List<SharedDatabase>, enabled: Boolean, on
     if (shown.isEmpty()) {
         Text(stringResource(R.string.add_db_pick_no_match), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    shown.forEach { database -> SharedDatabaseRow(database, enabled, onPick) }
+    shown.forEach { database -> SharedDatabaseRow(database, enabled, locked = lockRegistered && database.registered, onPick) }
 }
 
 /** 이름에 [query]가 든 DB(대소문자·띄어쓰기 무시). 비어 있으면 전부. */
@@ -88,19 +95,19 @@ internal fun filterShared(databases: List<SharedDatabase>, query: String): List<
 private fun String.normalized(): String = filterNot { it.isWhitespace() }.lowercase()
 
 @Composable
-private fun SharedDatabaseRow(database: SharedDatabase, enabled: Boolean, onPick: (SharedDatabase) -> Unit) {
+private fun SharedDatabaseRow(database: SharedDatabase, enabled: Boolean, locked: Boolean, onPick: (SharedDatabase) -> Unit) {
     val name = database.name.ifBlank { stringResource(R.string.add_db_pick_untitled) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .clickable(enabled = enabled && !database.registered, role = Role.Button) { onPick(database) }
+            .clickable(enabled = enabled && !locked, role = Role.Button) { onPick(database) }
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .testTag("sharedDatabase"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val color = if (database.registered) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+        val color = if (locked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
         Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (database.registered) {
+        if (locked) {
             Text(stringResource(R.string.add_db_pick_registered), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
