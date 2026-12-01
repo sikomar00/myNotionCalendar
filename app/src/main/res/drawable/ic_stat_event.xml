@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 알림 상태 표시줄·빠른 설정 타일 아이콘(단색). 앱 아이콘(ic_launcher_foreground)과 같은 달력 모양을 24dp로 줄였다. -->
+<!-- 알림 상태 표시줄·빠른 설정 타일 아이콘(단색). 일정 알림이라 달력 모양을 24dp로 그렸다(앱 아이콘과는 다르다). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

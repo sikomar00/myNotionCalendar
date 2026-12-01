@@ -1,37 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  앱 아이콘(PRD §15): 파랑 바탕(@color/ic_launcher_background) 위 흰 달력, 오늘 칸에 완료 체크.
-  노션 로고·상표는 쓰지 않는다. 그림은 가운데 66dp 안전 영역 안(32~76)에 둔다.
+  앱 아이콘 '홈션'(2026-12-02 사용자 결정, 시안 F '블록 손잡이'): 흰 바탕(@color/ic_launcher_background) 위
+  노션 블록 손잡이(⋮⋮)로 할 일 위젯 카드를 홈 화면에 끌어다 놓는 그림. 체크된 상자는 노션 할 일처럼 파랑.
+  노션 로고·'N'은 쓰지 않는다. 원형 마스크에서도 잘리지 않게 92%로 줄여 가운데 66dp 안전 영역 안에 둔다.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 달력 몸통 -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M38,34h32a6,6 0,0 1,6 6v28a6,6 0,0 1,-6 6h-32a6,6 0,0 1,-6 -6v-28a6,6 0,0 1,6 -6z" />
-    <!-- 머리줄 -->
-    <path
-        android:fillColor="#37352F"
-        android:pathData="M38,34h32a6,6 0,0 1,6 6v6h-44v-6a6,6 0,0 1,6 -6z" />
-    <!-- 고리 -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M41,31a2,2 0,0 1,4 0v5a2,2 0,0 1,-4 0zM63,31a2,2 0,0 1,4 0v5a2,2 0,0 1,-4 0z" />
-    <!-- 날짜 칸 -->
-    <path
-        android:fillColor="#E3E2DE"
-        android:pathData="M38,51h7v7h-7zM50.5,51h7v7h-7zM63,51h7v7h-7zM38,62h7v7h-7zM50.5,62h7v7h-7z" />
-    <!-- 오늘 칸 + 완료 체크 -->
-    <path
-        android:fillColor="#2383E2"
-        android:pathData="M64,61h5a2,2 0,0 1,2 2v5a2,2 0,0 1,-2 2h-5a2,2 0,0 1,-2 -2v-5a2,2 0,0 1,2 -2z" />
-    <path
-        android:pathData="M64.3,65.6l1.9,1.9l3.4,-3.6"
-        android:strokeWidth="1.8"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.92"
+        android:scaleY="0.92">
+        <!-- 블록 손잡이 ⋮⋮ -->
+        <path
+            android:fillColor="#6F6E69"
+            android:pathData="M24.7,45a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0zM30.7,45a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0zM24.7,54a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0zM30.7,54a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0zM24.7,63a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0zM30.7,63a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0z" />
+        <!-- 위젯 카드 -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M46,31h28a8,8 0,0 1,8 8v30a8,8 0,0 1,-8 8h-28a8,8 0,0 1,-8 -8v-30a8,8 0,0 1,8 -8z"
+            android:strokeWidth="3"
+            android:strokeColor="#191919" />
+        <!-- 체크된 할 일 -->
+        <path
+            android:fillColor="#2383E2"
+            android:pathData="M47.5,41h5a2.5,2.5 0,0 1,2.5 2.5v5a2.5,2.5 0,0 1,-2.5 2.5h-5a2.5,2.5 0,0 1,-2.5 -2.5v-5a2.5,2.5 0,0 1,2.5 -2.5z" />
+        <path
+            android:pathData="M47.6,46.2l2,2l3.4,-3.8"
+            android:strokeWidth="1.8"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#191919"
+            android:pathData="M60.75,44.25h12.5a1.75,1.75 0,0 1,0 3.5h-12.5a1.75,1.75 0,0 1,0 -3.5z" />
+        <!-- 아직 안 한 할 일 -->
+        <path
+            android:pathData="M47.75,57.75h4.5a2,2 0,0 1,2 2v4.5a2,2 0,0 1,-2 2h-4.5a2,2 0,0 1,-2 -2v-4.5a2,2 0,0 1,2 -2z"
+            android:strokeWidth="2"
+            android:strokeColor="#191919" />
+        <path
+            android:fillColor="#4D191919"
+            android:pathData="M60.75,60.25h8.5a1.75,1.75 0,0 1,0 3.5h-8.5a1.75,1.75 0,0 1,0 -3.5z" />
+    </group>
 </vector>
