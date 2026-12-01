@@ -44,7 +44,6 @@ internal val ALL_ROWS = listOf(
     SettingsTab.WIDGETS,
     SettingsTab.DISPLAY,
     SettingsTab.NOTIFICATIONS,
-    SettingsTab.SYNC,
     SettingsTab.ABOUT,
 )
 
@@ -136,13 +135,15 @@ private fun supportingText(tab: SettingsTab, s: AllSummary, bad: Boolean): Strin
     }
     SettingsTab.WIDGETS -> stringResource(R.string.all_widgets)
     SettingsTab.DISPLAY -> stringResource(R.string.all_display)
-    SettingsTab.NOTIFICATIONS -> stringResource(
-        when {
-            bad -> R.string.all_notifications_blocked
-            s.remindersEnabled -> R.string.all_notifications_on
-            else -> R.string.all_notifications_off
-        },
-    )
-    SettingsTab.SYNC -> if (bad) stringResource(R.string.all_sync_problem) else stringResource(R.string.all_sync_interval, s.syncIntervalMinutes)
+    // 알림·동기화 한 줄: 문제가 있으면 그 문제(동기화 실패가 먼저), 아니면 '일정 알림 꺼짐 · 30분마다 맞춰요'.
+    SettingsTab.NOTIFICATIONS -> when {
+        bad && s.facts.syncProblem == SyncProblem.OTHER -> stringResource(R.string.all_sync_problem)
+        bad -> stringResource(R.string.all_notifications_blocked)
+        else -> stringResource(
+            R.string.all_notifications_sync,
+            stringResource(if (s.remindersEnabled) R.string.all_notifications_on else R.string.all_notifications_off),
+            stringResource(R.string.all_sync_interval, s.syncIntervalMinutes),
+        )
+    }
     SettingsTab.ABOUT -> stringResource(R.string.all_about, BuildConfig.VERSION_NAME)
 }

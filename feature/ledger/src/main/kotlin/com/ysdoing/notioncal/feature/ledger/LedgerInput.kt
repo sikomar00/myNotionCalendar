@@ -132,16 +132,25 @@ fun LedgerInputContent(
     LaunchedEffect(Unit) { onFlowChange(flow) }
 
     val weekday = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.KOREAN)
-    val kind = stringResource(if (date.isAfter(today)) R.string.ledger_input_planned else R.string.ledger_input_actual)
+    // 미래 날짜만 '예정'으로 적힌다. 오늘·지난 날은 보통 거래라 꼬리표를 달지 않는다
+    // (노션의 '앱입력' 체크는 속성 이름일 뿐 사용자가 알아야 할 구분이 아니다).
+    val planned = date.isAfter(today)
     // UX-15: 저장은 아래 고정 주 버튼(키보드가 열리면 그 위). 닫기는 끌개·바깥·뒤로 가기([onCancel]은 시트 틀이 부른다).
     SheetScaffold(
         modifier = modifier,
-        // 날짜 옆 작은 꼬리표로 '예정'·'앱입력'을 보인다(가운뎃점으로 잇지 않음).
+        // 날짜 옆 작은 꼬리표로 '예정'을 보인다(가운뎃점으로 잇지 않음).
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.ledger_input_title, date.monthValue, date.dayOfMonth, weekday), style = MaterialTheme.typography.titleLarge)
-                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
-                    Text(kind, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (planned) {
+                    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
+                        Text(
+                            stringResource(R.string.ledger_input_planned),
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         },

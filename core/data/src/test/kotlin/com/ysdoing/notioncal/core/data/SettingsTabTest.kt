@@ -22,7 +22,8 @@ class SettingsTabTest {
         SettingsTab.entries.forEach { assertEquals(it, SettingsTab.fromId(it.id)) }
         assertNull(SettingsTab.fromId("nope"))
         assertNull(SettingsTab.fromId(null))
-        assertEquals(7, SettingsTab.entries.size) // 연결·데이터베이스·표시·알림·동기화·정보·위젯
+        assertEquals(6, SettingsTab.entries.size) // 연결·데이터베이스·표시·알림·동기화(한 페이지)·정보·위젯
+        assertEquals(SettingsTab.NOTIFICATIONS, SettingsTab.fromId("sync")) // 예전 동기화 페이지는 합친 알림·동기화로
         assertEquals(SettingsTab.entries.size, SettingsTab.entries.map { it.id }.toSet().size)
     }
 

@@ -4,7 +4,6 @@
 
     <string name="settings_title">설정</string>
     <string name="settings_back">뒤로</string>
-    <string name="settings_section_connection">노션 연결</string>
     <string name="settings_token_label">노션 연결 키</string>
     <string name="settings_token_hint">노션 개발자 포털 → 연결 → Configuration 탭의 \'Internal Integration Secret\'을 붙여 넣어 주세요.</string>
     <string name="settings_token_saved">노션 연결 키를 암호화해 저장해 뒀어요.</string>
@@ -22,7 +21,7 @@
     <string name="settings_group_ledger">가계부</string>
     <string name="settings_add_view">등록한 노션 보기</string>
     <string name="add_view_title">노션 보기 추가</string>
-    <string name="add_view_limits">위젯에서 체크박스와 상태·선택 값을 눌러 바꾸고, 머리의 + 로 새 항목을 만들 수 있어요. 다른 속성과 본문은 노션에서 고쳐 주세요. 보기마다 행을 100개까지 가져오고, 위젯에 다 안 들어가는 행은 \'더 보기\'로 열어요. 갤러리 보기는 표지 카드로, 보드 보기는 열로 나눠 보여 줘요.</string>
+    <string name="add_view_limits">위젯에서 체크박스·상태 값을 바꾸고 + 로 새 항목을 만들 수 있어요. 보기마다 100개 행까지 가져오고 넘치면 \'더 보기\'로 열어요. 갤러리 보기는 표지 카드로 보여요.</string>
     <string name="add_view_link">데이터베이스 링크</string>
     <string name="add_view_load">보기 불러오기</string>
     <string name="add_view_loading">불러오는 중…</string>
@@ -36,6 +35,7 @@
     <string name="add_view_my_views">등록한 보기</string>
     <string name="add_view_none_registered">보기를 등록하면 위젯에서 고를 수 있어요</string>
     <string name="add_view_remove">지우기</string>
+    <string name="add_view_other">다른 데이터베이스 고르기</string>
     <string name="settings_no_databases">노션 데이터베이스를 추가하면 달력에 일정이 보여요.</string>
     <string name="settings_delete_database">%1$s 등록 지우기</string>
     <string name="settings_delete_confirm_title">이 데이터베이스를 앱에서 지울까요?</string>
@@ -48,8 +48,8 @@
     <string name="settings_tab_connection">노션 연결</string>
     <string name="settings_tab_database">데이터베이스</string>
     <string name="settings_tab_display">화면</string>
-    <string name="settings_tab_notifications">알림</string>
-    <string name="settings_tab_sync">동기화</string>
+    <string name="settings_tab_notifications">알림·동기화</string>
+    <string name="settings_section_sync">동기화</string>
     <string name="settings_tab_about">도움말·진단</string>
     <string name="settings_tab_widgets">위젯</string>
     <string name="settings_tab_problem">문제 있음</string>
@@ -224,6 +224,7 @@
     <string name="all_notifications_blocked">알림 권한을 확인해 주세요</string>
     <string name="all_sync_interval">%1$d분마다 맞춰요</string>
     <string name="all_sync_problem">마지막으로 맞추지 못했어요</string>
+    <string name="all_notifications_sync">%1$s · %2$s</string>
     <string name="all_about">진단·앱 버전 %1$s</string>
     <string name="add_db_kind_ledger">가계부</string>
     <string name="add_db_ledger_amount_not_number">가계부로 쓰려면 금액 속성이 숫자여야 해요. 노션에서 금액 속성 유형을 숫자로 바꿔 주세요.</string>

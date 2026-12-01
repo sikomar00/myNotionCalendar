@@ -25,7 +25,7 @@ class SettingsCategoriesTest {
         assertEquals(SettingsTab.DATABASE, SettingsItem.DDAY.tab)
         assertEquals(SettingsTab.CONNECTION, SettingsItem.TOKEN.tab)
         assertEquals(SettingsTab.NOTIFICATIONS, SettingsItem.REMINDERS.tab)
-        assertEquals(SettingsTab.SYNC, SettingsItem.SYNC_INTERVAL.tab)
+        assertEquals(SettingsTab.NOTIFICATIONS, SettingsItem.SYNC_INTERVAL.tab) // 알림·동기화 한 페이지
         assertEquals(SettingsTab.ABOUT, SettingsItem.DIAGNOSTICS.tab)
     }
 
@@ -36,14 +36,15 @@ class SettingsCategoriesTest {
         assertEquals(listOf(false, false, true), database.map { it.dividerBefore }) // 첫 항목은 구분선이 없고, 머리가 있는 디데이는 앞과 나눈다
         assertFalse(pageEntries(SettingsTab.CONNECTION).single().dividerBefore)
         assertEquals(listOf(false, false, false, false, false, true, true), pageEntries(SettingsTab.DISPLAY).map { it.dividerBefore }) // 날씨·하단 탭만 머리가 있다
+        assertEquals(listOf(false, true), pageEntries(SettingsTab.NOTIFICATIONS).map { it.dividerBefore }) // 알림 · 동기화 두 묶음
     }
 
     @Test
     fun theStartTabPrefersTheShortcutThenAMissingTokenThenNoDatabasesThenTheLastOne() {
-        assertEquals(SettingsTab.SYNC, settingsStartTab(SettingsTab.SYNC, tokenSaved = false, hasSources = false, last = SettingsTab.ABOUT))
-        assertEquals(SettingsTab.CONNECTION, settingsStartTab(null, tokenSaved = false, hasSources = true, last = SettingsTab.SYNC))
+        assertEquals(SettingsTab.NOTIFICATIONS, settingsStartTab(SettingsTab.NOTIFICATIONS, tokenSaved = false, hasSources = false, last = SettingsTab.ABOUT))
+        assertEquals(SettingsTab.CONNECTION, settingsStartTab(null, tokenSaved = false, hasSources = true, last = SettingsTab.NOTIFICATIONS))
         assertEquals(SettingsTab.DATABASE, settingsStartTab(null, tokenSaved = true, hasSources = false, last = SettingsTab.ABOUT)) // 토큰은 있는데 DB가 없다
-        assertEquals(SettingsTab.SYNC, settingsStartTab(null, tokenSaved = true, hasSources = true, last = SettingsTab.SYNC))
+        assertEquals(SettingsTab.NOTIFICATIONS, settingsStartTab(null, tokenSaved = true, hasSources = true, last = SettingsTab.NOTIFICATIONS))
         assertEquals(SettingsTab.CONNECTION, settingsStartTab(null, tokenSaved = true, hasSources = true, last = null)) // 첫 실행
     }
 
@@ -55,7 +56,7 @@ class SettingsCategoriesTest {
         assertEquals(setOf(SettingsTab.CONNECTION), settingsBadges(ok.copy(syncProblem = SyncProblem.AUTH))) // 월 화면 인증 배너와 같은 근거
         assertEquals(setOf(SettingsTab.DATABASE), settingsBadges(ok.copy(schemaProblem = true)))
         assertEquals(setOf(SettingsTab.DATABASE), settingsBadges(ok.copy(syncProblem = SyncProblem.NOT_SHARED)))
-        assertEquals(setOf(SettingsTab.SYNC), settingsBadges(ok.copy(syncProblem = SyncProblem.OTHER)))
+        assertEquals(setOf(SettingsTab.NOTIFICATIONS), settingsBadges(ok.copy(syncProblem = SyncProblem.OTHER))) // 동기화는 알림·동기화 페이지
         assertEquals(setOf(SettingsTab.NOTIFICATIONS), settingsBadges(ok.copy(remindersBlocked = true)))
         assertEquals(emptySet<SettingsTab>(), settingsBadges(ok.copy(tokenSaved = null))) // 아직 모르면 붙이지 않는다
         assertEquals(

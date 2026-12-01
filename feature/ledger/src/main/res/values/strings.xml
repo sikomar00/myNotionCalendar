@@ -39,7 +39,6 @@
     <string name="ledger_empty_body">노션 목록에서 💰 자금 관리의 거래내역 데이터베이스를 골라 주세요. 종류는 이름을 보고 골라 두고, 예산·카테고리 마스터도 함께 등록돼요.</string>
     <string name="ledger_open_settings">데이터베이스 추가</string>
     <string name="ledger_input_title">%1$d월 %2$d일(%3$s)</string>
-    <string name="ledger_input_actual">앱입력</string>
     <string name="ledger_input_planned">예정</string>
     <string name="ledger_input_out">지출</string>
     <string name="ledger_input_in">수입</string>

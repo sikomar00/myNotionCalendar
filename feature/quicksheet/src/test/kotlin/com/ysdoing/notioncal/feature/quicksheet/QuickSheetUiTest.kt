@@ -219,6 +219,17 @@ class QuickSheetUiTest {
     }
 
     @Test
+    fun collapsedAddFormShowsOnlyTheTitleRowUntilTheFieldIsTouched() {
+        // 날짜 시트: 보기가 먼저라 추가는 제목 줄 하나. 제목 칸을 누르면 날짜·시간·반복 칩이 펴진다.
+        compose.setContent {
+            MaterialTheme { AddForm(day, listOf(source), "ds", autoFocus = false, onAdd = {}, onAddRepeated = {}, collapsed = true) }
+        }
+        compose.onNodeWithText("반복 안 함").assertDoesNotExist()
+        compose.onNodeWithText("제목").performClick()
+        compose.onNodeWithText("반복 안 함").assertExists()
+    }
+
+    @Test
     fun dayListShowsOnlyTheStartWhenTheEventEndsWhenItStarts() {
         // 끝 시간이 시작과 같은 일정은 '10:00–10:00'이 아니라 '10:00'만 보인다(시간 범위는 그대로).
         val zero = event("p1", "알림", time = "2026-10-13T01:00:00Z").let { it.copy(endTime = it.startTime) }
@@ -335,7 +346,7 @@ class QuickSheetUiTest {
             MaterialTheme {
                 Surface {
                     Column {
-                        AddForm(day, listOf(source), "ds", autoFocus = false, onAdd = {})
+                        AddForm(day, listOf(source), "ds", autoFocus = false, onAdd = {}, collapsed = true)
                         DayList(
                             listOf(event("p1", "영어 스터디"), event("p2", "회의", time = "2026-10-13T01:00:00Z"), event("p3", "운동", done = true)),
                             onToggle = { _, _ -> },

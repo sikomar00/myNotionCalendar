@@ -198,6 +198,8 @@ fun QuickSheetContent(
                     },
                     onAddRepeated = { viewModel.addAll(it) },
                     onDirtyChange = reportDirty,
+                    // 날짜 시트는 그날 일정을 보는 곳이 먼저다: 추가는 제목 한 줄로 접어 두고 누르면 칩을 편다.
+                    collapsed = true,
                 )
                 HorizontalDivider()
                 // UX-16: 목록에서 연 일정을 지우고 돌아오면 목록 위에 되돌리기 줄.

@@ -96,7 +96,7 @@ class RepeatAddTest {
         compose.onNodeWithText("2주마다 화, 1/13까지").assertExists()
     }
 
-    /** 시간을 켜도 반복·DB 칩이 밀려 잘리지 않는다: 날짜·시간 줄 아래 따로 두고, DB 칩은 가로 스크롤로 닿는다. */
+    /** 시간을 켜도 반복·DB 칩이 밀려 잘리지 않는다: 반복은 날짜·시간과 같은 '언제' 줄(넘치면 다음 줄로), DB 칩은 가로 스크롤로 닿는다. */
     @Test
     fun chipsStayReachableWhenTimeIsOn() {
         val courses = source.copy(dataSourceId = "ds2", name = "Courses")
@@ -110,7 +110,9 @@ class RepeatAddTest {
 
         val date = compose.onNodeWithText("10월 13일 (화)").fetchSemanticsNode().boundsInRoot
         val repeat = compose.onNodeWithText("반복 안 함").fetchSemanticsNode().boundsInRoot
-        assertTrue("반복 칩은 날짜·시간 줄 아래에 있다", repeat.top >= date.bottom)
+        val db = compose.onNodeWithText("Calendar").fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithText("반복 안 함").assertIsDisplayed()
+        assertTrue("반복 칩은 날짜 줄과 같거나 아래(DB 칩 위)에 있다", repeat.top >= date.top && repeat.bottom <= db.top)
         compose.onNodeWithText("Calendar").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Courses").performScrollTo().assertIsDisplayed()
     }

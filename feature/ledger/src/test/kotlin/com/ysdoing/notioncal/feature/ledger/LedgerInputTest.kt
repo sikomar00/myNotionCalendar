@@ -78,6 +78,13 @@ class LedgerInputTest {
     }
 
     @Test
+    fun todayHasNoTagOnlyFutureDatesSayPlanned() {
+        show()
+        compose.onNodeWithText("예정").assertDoesNotExist()
+        compose.onNodeWithText("앱입력").assertDoesNotExist() // 노션 속성 이름은 꼬리표로 쓰지 않는다
+    }
+
+    @Test
     fun incomeToggleAndPlannedHeader() {
         show(date = today.plusDays(5))
         compose.onNodeWithText("10월 24일(토)").assertExists()

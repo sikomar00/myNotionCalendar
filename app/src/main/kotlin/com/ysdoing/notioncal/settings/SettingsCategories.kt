@@ -6,7 +6,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.ysdoing.notioncal.R
 import com.ysdoing.notioncal.core.data.SettingsTab
@@ -28,7 +27,7 @@ enum class SettingsItem(val tab: SettingsTab) {
     WEATHER(SettingsTab.DISPLAY),
     HOME_TABS(SettingsTab.DISPLAY),
     REMINDERS(SettingsTab.NOTIFICATIONS),
-    SYNC_INTERVAL(SettingsTab.SYNC),
+    SYNC_INTERVAL(SettingsTab.NOTIFICATIONS),
     DIAGNOSTICS(SettingsTab.ABOUT),
     ONBOARDING(SettingsTab.ABOUT),
     APP_VERSION(SettingsTab.ABOUT),
@@ -66,7 +65,7 @@ internal fun syncProblemOf(latest: Pair<String, String?>?): SyncProblem? = when 
 internal fun settingsBadges(f: SettingsFacts): Set<SettingsTab> = buildSet {
     if (f.tokenSaved == false || f.connectionFailed || f.syncProblem == SyncProblem.AUTH) add(SettingsTab.CONNECTION)
     if (f.schemaProblem || f.syncProblem == SyncProblem.NOT_SHARED) add(SettingsTab.DATABASE)
-    if (f.syncProblem == SyncProblem.OTHER) add(SettingsTab.SYNC)
+    if (f.syncProblem == SyncProblem.OTHER) add(SettingsTab.NOTIFICATIONS)
     if (f.remindersBlocked) add(SettingsTab.NOTIFICATIONS)
 }
 
@@ -87,7 +86,6 @@ internal fun SettingsTab.label(): Int = when (this) {
     SettingsTab.DATABASE -> R.string.settings_tab_database
     SettingsTab.DISPLAY -> R.string.settings_tab_display
     SettingsTab.NOTIFICATIONS -> R.string.settings_tab_notifications
-    SettingsTab.SYNC -> R.string.settings_tab_sync
     SettingsTab.ABOUT -> R.string.settings_tab_about
     SettingsTab.WIDGETS -> R.string.settings_tab_widgets
 }
@@ -97,7 +95,6 @@ internal fun SettingsTab.icon(): ImageVector = when (this) {
     SettingsTab.DATABASE -> Icons.AutoMirrored.Outlined.List
     SettingsTab.DISPLAY -> NotionIcons.Palette
     SettingsTab.NOTIFICATIONS -> Icons.Outlined.Notifications
-    SettingsTab.SYNC -> Icons.Outlined.Refresh
     SettingsTab.ABOUT -> Icons.Outlined.Info
     SettingsTab.WIDGETS -> NotionIcons.Widgets
 }

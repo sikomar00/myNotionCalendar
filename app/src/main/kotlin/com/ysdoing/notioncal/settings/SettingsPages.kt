@@ -78,7 +78,7 @@ internal class SettingsActions(
 internal data class PageEntry(val item: SettingsItem, val dividerBefore: Boolean)
 
 /** 머리(구역 제목)가 있는 항목. */
-private val HEADED = setOf(SettingsItem.HOME_TABS, SettingsItem.DATABASES, SettingsItem.DDAY, SettingsItem.WEATHER, SettingsItem.REMINDERS, SettingsItem.DIAGNOSTICS, SettingsItem.WIDGET_LIST)
+private val HEADED = setOf(SettingsItem.HOME_TABS, SettingsItem.DATABASES, SettingsItem.DDAY, SettingsItem.WEATHER, SettingsItem.REMINDERS, SettingsItem.SYNC_INTERVAL, SettingsItem.DIAGNOSTICS, SettingsItem.WIDGET_LIST)
 
 internal fun pageEntries(tab: SettingsTab): List<PageEntry> = itemsOf(tab).mapIndexed { index, item -> PageEntry(item, dividerBefore = index > 0 && item in HEADED) }
 
@@ -128,7 +128,7 @@ private fun SettingItem(item: SettingsItem, viewModel: SettingsViewModel, action
 private fun TokenItem(viewModel: SettingsViewModel, actions: SettingsActions) {
     val tokenSaved by viewModel.tokenSaved.collectAsStateWithLifecycle()
     val connection by viewModel.connectionState.collectAsStateWithLifecycle()
-    Section(stringResource(R.string.settings_section_connection))
+    // 페이지 제목이 이미 '노션 연결'이라 같은 섹션 제목은 두지 않는다.
     TokenSection(tokenSaved, connection, actions.tokenInput, onSave = viewModel::saveToken, onTest = viewModel::test)
 }
 
@@ -187,6 +187,7 @@ private fun RemindersItem(settings: AppSettings, viewModel: SettingsViewModel) {
 
 @Composable
 private fun SyncIntervalItem(minutes: Int, viewModel: SettingsViewModel) {
+    Section(stringResource(R.string.settings_section_sync))
     Text(stringResource(R.string.settings_sync_interval))
     SingleChoiceSegmentedButtonRow {
         AppSettings.SYNC_INTERVALS.forEachIndexed { index, interval ->

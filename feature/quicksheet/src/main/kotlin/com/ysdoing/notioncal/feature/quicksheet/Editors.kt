@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -94,6 +95,11 @@ fun AddForm(
     onAddRepeated: ((List<NewEvent>) -> Unit)? = null,
     /** ED-04: 적다 만 제목이 있는지(시트를 닫기 전에 '변경을 버릴까요?'를 묻는다). */
     onDirtyChange: (Boolean) -> Unit = {},
+    /**
+     * 날짜 시트처럼 '보기'가 먼저인 곳: 제목 줄 하나만 두고 날짜·시간·반복·DB 칩은 제목 칸을 처음 누를 때 편다
+     * (펴면 시트를 닫을 때까지 그대로 — 칩을 누르느라 포커스가 옮겨가도 접히지 않는다).
+     */
+    collapsed: Boolean = false,
 ) {
     var title by rememberSaveable { mutableStateOf("") }
     ReportDirty(title.isNotBlank(), onDirtyChange)
@@ -105,6 +111,7 @@ fun AddForm(
     var sourceId by rememberSaveable(defaultSourceId) { mutableStateOf(defaultSourceId) }
     var repeat by rememberSaveable(stateSaver = RepeatSaver) { mutableStateOf<RepeatRule?>(null) }
     var confirming by remember { mutableStateOf<List<NewEvent>?>(null) }
+    var expanded by rememberSaveable { mutableStateOf(!collapsed) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val windowInfo = LocalWindowInfo.current
@@ -149,7 +156,7 @@ fun AddForm(
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                modifier = Modifier.weight(1f).focusRequester(focus),
+                modifier = Modifier.weight(1f).focusRequester(focus).onFocusChanged { if (it.isFocused) expanded = true },
                 label = { Text(stringResource(R.string.qs_title_hint)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -164,22 +171,22 @@ fun AddForm(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        // 1줄: 날짜·시간. 글꼴을 키워도 잘리지 않게 넘치면 다음 줄로 내린다.
-        ChipFlow {
-            DateChip(shownDate, shownEnd) {
-                date = it
-                dateTouched = true
-            }
-            TimeChip(shownTime, nextDayLabel = shownEnd == null) {
-                time = it
-                timeTouched = true
-            }
-        }
-        // 2줄: 반복·DB 선택. DB가 많아도 화면 밖으로 밀려 잘리지 않게 가로로 스크롤한다.
-        if (onAddRepeated != null || sources.size > 1) {
-            ChipScrollRow {
+        if (expanded) {
+            // 1줄: 언제(날짜·시간·반복). 글꼴을 키워도 잘리지 않게 넘치면 다음 줄로 내린다.
+            ChipFlow {
+                DateChip(shownDate, shownEnd) {
+                    date = it
+                    dateTouched = true
+                }
+                TimeChip(shownTime, nextDayLabel = shownEnd == null) {
+                    time = it
+                    timeTouched = true
+                }
                 if (onAddRepeated != null) RepeatChip(repeat, shownDate) { repeat = it }
-                if (sources.size > 1) {
+            }
+            // 2줄: 어디에(DB). DB가 많아도 화면 밖으로 밀려 잘리지 않게 가로로 스크롤한다.
+            if (sources.size > 1) {
+                ChipScrollRow {
                     sources.forEach { s ->
                         FilterChip(selected = s.dataSourceId == (sourceId ?: sources.first().dataSourceId), onClick = { sourceId = s.dataSourceId }, label = {
                             Text(s.name, maxLines = 1)
