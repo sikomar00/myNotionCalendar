@@ -1,21 +1,20 @@
 package com.ysdoing.notioncal.settings
 
-import androidx.compose.foundation.clickable
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -27,11 +26,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -43,8 +40,11 @@ import com.ysdoing.notioncal.core.data.AppSettings
 import com.ysdoing.notioncal.core.data.SettingsTab
 import com.ysdoing.notioncal.core.data.SourceKind
 import com.ysdoing.notioncal.core.data.sourceKind
-import com.ysdoing.notioncal.core.designsystem.RadioRow
-import com.ysdoing.notioncal.core.designsystem.SwitchRow
+import com.ysdoing.notioncal.core.designsystem.ListRadioRow
+import com.ysdoing.notioncal.core.designsystem.ListRow
+import com.ysdoing.notioncal.core.designsystem.ListSwitchRow
+import com.ysdoing.notioncal.core.designsystem.SettingsGroup
+import com.ysdoing.notioncal.core.designsystem.SettingsInset
 import com.ysdoing.notioncal.visibleTabs
 import com.ysdoing.notioncal.widget.AllWidgets
 import com.ysdoing.notioncal.widget.PlacedWidget
@@ -74,24 +74,64 @@ internal class SettingsActions(
     val onStartOnboarding: () -> Unit = {},
 )
 
-/** 페이지의 한 칸: 항목과, 앞 항목과 구분선으로 나눌지(머리가 있는 항목은 나누되 페이지 맨 위는 제외). */
-internal data class PageEntry(val item: SettingsItem, val dividerBefore: Boolean)
+/**
+ * 페이지의 카드 한 장(토스·카카오 설정식 묶음, 2026-12-01): 제목·항목·카드 아래 설명.
+ * [framed]가 false인 항목은 스스로 카드를 그린다(그릴 것이 없으면 카드도 없다: 기본 DB, 또는 시험이 직접 그리는 목록).
+ */
+internal data class PageGroup(
+    @StringRes val title: Int?,
+    val items: List<SettingsItem>,
+    @StringRes val footer: Int? = null,
+    val framed: Boolean = true,
+)
 
-/** 머리(구역 제목)가 있는 항목. */
-private val HEADED = setOf(SettingsItem.HOME_TABS, SettingsItem.DATABASES, SettingsItem.DDAY, SettingsItem.WEATHER, SettingsItem.REMINDERS, SettingsItem.SYNC_INTERVAL, SettingsItem.DIAGNOSTICS, SettingsItem.WIDGET_LIST)
+/** 카테고리 페이지의 카드 묶음. 모든 항목이 정확히 한 번, [itemsOf] 순서대로 나온다(SettingsCategoriesTest). */
+internal fun pageGroups(tab: SettingsTab): List<PageGroup> = when (tab) {
+    SettingsTab.CONNECTION -> listOf(PageGroup(null, listOf(SettingsItem.TOKEN)))
+    SettingsTab.DATABASE -> listOf(
+        PageGroup(null, listOf(SettingsItem.DATABASES), framed = false),
+        PageGroup(null, listOf(SettingsItem.DEFAULT_DATABASE), framed = false),
+        PageGroup(R.string.settings_section_dday, listOf(SettingsItem.DDAY), footer = R.string.settings_dday_note),
+    )
+    SettingsTab.DISPLAY -> listOf(
+        PageGroup(
+            R.string.settings_section_calendar,
+            listOf(SettingsItem.WEEK_START, SettingsItem.HIDE_DONE, SettingsItem.HOLIDAYS, SettingsItem.WEEK_NUMBERS),
+        ),
+        PageGroup(R.string.settings_section_color, listOf(SettingsItem.DYNAMIC_COLOR)),
+        PageGroup(R.string.settings_section_weather, listOf(SettingsItem.WEATHER)),
+        PageGroup(R.string.settings_home_tabs, listOf(SettingsItem.HOME_TABS), footer = R.string.settings_home_tabs_note),
+    )
+    SettingsTab.NOTIFICATIONS -> listOf(
+        PageGroup(R.string.settings_section_reminders, listOf(SettingsItem.REMINDERS)),
+        PageGroup(R.string.settings_section_sync, listOf(SettingsItem.SYNC_INTERVAL), footer = R.string.settings_sync_interval_note),
+    )
+    SettingsTab.ABOUT -> listOf(
+        PageGroup(R.string.settings_section_help, listOf(SettingsItem.DIAGNOSTICS, SettingsItem.ONBOARDING)),
+        PageGroup(R.string.settings_section_app, listOf(SettingsItem.APP_VERSION)),
+    )
+    SettingsTab.WIDGETS -> listOf(
+        PageGroup(R.string.settings_section_widget_gallery, listOf(SettingsItem.WIDGET_GALLERY)),
+        PageGroup(null, listOf(SettingsItem.WIDGET_LIST), framed = false),
+    )
+}
 
-internal fun pageEntries(tab: SettingsTab): List<PageEntry> = itemsOf(tab).mapIndexed { index, item -> PageEntry(item, dividerBefore = index > 0 && item in HEADED) }
-
-/** 카테고리 하나의 페이지: 그 카테고리 항목을 순서대로, 카테고리마다 따로 스크롤한다(ST-01). */
+/** 카테고리 하나의 페이지: 회색 바탕 위 카드 묶음, 카테고리마다 따로 스크롤한다(ST-01). */
 @Composable
 internal fun SettingsPage(tab: SettingsTab, viewModel: SettingsViewModel, actions: SettingsActions) {
     Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        pageEntries(tab).forEach { entry ->
-            if (entry.dividerBefore) HorizontalDivider()
-            SettingItem(entry.item, viewModel, actions)
+        pageGroups(tab).forEach { group ->
+            if (group.framed) {
+                SettingsGroup(title = group.title?.let { stringResource(it) }, footer = group.footer?.let { stringResource(it) }) {
+                    group.items.forEach { SettingItem(it, viewModel, actions) }
+                }
+            } else {
+                group.items.forEach { SettingItem(it, viewModel, actions) }
+            }
         }
     }
 }
@@ -103,22 +143,26 @@ private fun SettingItem(item: SettingsItem, viewModel: SettingsViewModel, action
         SettingsItem.TOKEN -> TokenItem(viewModel, actions)
         SettingsItem.DATABASES -> DatabasesItem(viewModel, actions)
         SettingsItem.DEFAULT_DATABASE -> DefaultDatabaseItem(settings.defaultDataSourceId, viewModel)
-        SettingsItem.DDAY -> DdayItem(actions)
+        SettingsItem.DDAY -> ListRow(stringResource(R.string.settings_open_dday), onClick = actions.onOpenDday)
         SettingsItem.WEEK_START -> WeekStartItem(settings.weekStart, viewModel)
         SettingsItem.HIDE_DONE ->
-            SwitchRow(stringResource(R.string.settings_hide_done), settings.hideDone, note = stringResource(R.string.settings_hide_done_off), onChange = viewModel::setHideDone)
+            ListSwitchRow(stringResource(R.string.settings_hide_done), settings.hideDone, supporting = stringResource(R.string.settings_hide_done_off), onChange = viewModel::setHideDone)
         SettingsItem.HOLIDAYS -> HolidaySetting(settings.showHolidays, onChange = viewModel::setShowHolidays)
         SettingsItem.WEEK_NUMBERS ->
-            SwitchRow(stringResource(R.string.settings_week_numbers), settings.showWeekNumbers, note = stringResource(R.string.settings_week_numbers_note), onChange = viewModel::setShowWeekNumbers)
+            ListSwitchRow(stringResource(R.string.settings_week_numbers), settings.showWeekNumbers, supporting = stringResource(R.string.settings_week_numbers_note), onChange = viewModel::setShowWeekNumbers)
         SettingsItem.DYNAMIC_COLOR ->
-            SwitchRow(stringResource(R.string.settings_dynamic_color), settings.dynamicColor, note = stringResource(R.string.settings_dynamic_color_note), onChange = viewModel::setDynamicColor)
+            ListSwitchRow(stringResource(R.string.settings_dynamic_color), settings.dynamicColor, supporting = stringResource(R.string.settings_dynamic_color_note), onChange = viewModel::setDynamicColor)
         SettingsItem.WEATHER -> WeatherItem(settings, viewModel)
         SettingsItem.HOME_TABS -> HomeTabsEditor(visibleTabs(settings.homeTabs), onChange = viewModel::setHomeTabs, onReset = { viewModel.setHomeTabs(null) })
         SettingsItem.REMINDERS -> RemindersItem(settings, viewModel)
         SettingsItem.SYNC_INTERVAL -> SyncIntervalItem(settings.syncIntervalMinutes, viewModel)
-        SettingsItem.DIAGNOSTICS -> DiagnosticsItem(actions)
-        SettingsItem.ONBOARDING -> OutlinedButton(onClick = actions.onStartOnboarding) { Text(stringResource(R.string.settings_onboarding_again)) }
-        SettingsItem.APP_VERSION -> Text(stringResource(R.string.settings_app_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium)
+        SettingsItem.DIAGNOSTICS ->
+            ListRow(stringResource(R.string.settings_open_diagnostics), supporting = stringResource(R.string.settings_diagnostics_note), onClick = actions.onOpenDiagnostics)
+        SettingsItem.ONBOARDING -> ListRow(stringResource(R.string.settings_onboarding_again), onClick = actions.onStartOnboarding)
+        SettingsItem.APP_VERSION -> ListRow(
+            stringResource(R.string.settings_app_version_label),
+            trailing = { Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        )
         SettingsItem.WIDGET_GALLERY -> WidgetGalleryItem()
         SettingsItem.WIDGET_LIST -> WidgetListItem(actions.onOpenRecipes)
     }
@@ -128,36 +172,31 @@ private fun SettingItem(item: SettingsItem, viewModel: SettingsViewModel, action
 private fun TokenItem(viewModel: SettingsViewModel, actions: SettingsActions) {
     val tokenSaved by viewModel.tokenSaved.collectAsStateWithLifecycle()
     val connection by viewModel.connectionState.collectAsStateWithLifecycle()
-    // 페이지 제목이 이미 '노션 연결'이라 같은 섹션 제목은 두지 않는다.
-    TokenSection(tokenSaved, connection, actions.tokenInput, onSave = viewModel::saveToken, onTest = viewModel::test)
-}
-
-@Composable
-private fun DdayItem(actions: SettingsActions) {
-    Section(stringResource(R.string.settings_section_dday))
-    Text(stringResource(R.string.settings_dday_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    OutlinedButton(onClick = actions.onOpenDday) { Text(stringResource(R.string.settings_open_dday)) }
+    // 페이지 제목이 이미 '노션 연결'이라 같은 카드 제목은 두지 않는다.
+    Column(Modifier.padding(horizontal = SettingsInset, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TokenSection(tokenSaved, connection, actions.tokenInput, onSave = viewModel::saveToken, onTest = viewModel::test)
+    }
 }
 
 @Composable
 private fun WeekStartItem(weekStart: DayOfWeek, viewModel: SettingsViewModel) {
-    Text(stringResource(R.string.settings_week_start))
-    SingleChoiceSegmentedButtonRow {
-        listOf(DayOfWeek.SUNDAY to R.string.settings_sunday, DayOfWeek.MONDAY to R.string.settings_monday).forEachIndexed { index, (day, label) ->
-            SegmentedButton(
-                selected = weekStart == day,
-                onClick = { viewModel.setWeekStart(day) },
-                shape = SegmentedButtonDefaults.itemShape(index, 2),
-                icon = {},
-            ) { Text(stringResource(label), maxLines = 1) }
+    ListRow(stringResource(R.string.settings_week_start), trailing = {
+        SingleChoiceSegmentedButtonRow {
+            listOf(DayOfWeek.SUNDAY to R.string.settings_sunday, DayOfWeek.MONDAY to R.string.settings_monday).forEachIndexed { index, (day, label) ->
+                SegmentedButton(
+                    selected = weekStart == day,
+                    onClick = { viewModel.setWeekStart(day) },
+                    shape = SegmentedButtonDefaults.itemShape(index, 2),
+                    icon = {},
+                ) { Text(stringResource(label), maxLines = 1) }
+            }
         }
-    }
+    })
 }
 
 @Composable
 private fun WeatherItem(settings: AppSettings, viewModel: SettingsViewModel) {
     val weatherStatus by viewModel.weatherStatus.collectAsStateWithLifecycle()
-    Section(stringResource(R.string.settings_section_weather))
     WeatherSection(
         settings,
         weatherStatus,
@@ -175,7 +214,6 @@ private fun WeatherItem(settings: AppSettings, viewModel: SettingsViewModel) {
 @Composable
 private fun RemindersItem(settings: AppSettings, viewModel: SettingsViewModel) {
     val exactAlarm by viewModel.exactAlarm.collectAsStateWithLifecycle()
-    Section(stringResource(R.string.settings_section_reminders))
     ReminderSection(
         enabled = settings.remindersEnabled,
         rules = settings.reminderRules,
@@ -187,9 +225,15 @@ private fun RemindersItem(settings: AppSettings, viewModel: SettingsViewModel) {
 
 @Composable
 private fun SyncIntervalItem(minutes: Int, viewModel: SettingsViewModel) {
-    Section(stringResource(R.string.settings_section_sync))
-    Text(stringResource(R.string.settings_sync_interval))
-    SingleChoiceSegmentedButtonRow {
+    Column(Modifier.padding(horizontal = SettingsInset, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.settings_sync_interval), style = MaterialTheme.typography.bodyLarge)
+        SyncIntervalButtons(minutes, viewModel)
+    }
+}
+
+@Composable
+private fun SyncIntervalButtons(minutes: Int, viewModel: SettingsViewModel) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         AppSettings.SYNC_INTERVALS.forEachIndexed { index, interval ->
             SegmentedButton(
                 selected = minutes == interval,
@@ -199,14 +243,6 @@ private fun SyncIntervalItem(minutes: Int, viewModel: SettingsViewModel) {
             ) { Text(stringResource(R.string.settings_minutes, interval), maxLines = 1) }
         }
     }
-    Text(stringResource(R.string.settings_sync_interval_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-private fun DiagnosticsItem(actions: SettingsActions) {
-    Section(stringResource(R.string.settings_section_diagnostics))
-    Text(stringResource(R.string.settings_diagnostics_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    OutlinedButton(onClick = actions.onOpenDiagnostics) { Text(stringResource(R.string.settings_open_diagnostics)) }
 }
 
 /** 노션 DB 목록(종류별 소제목 아래 카드, 짝 DB는 카드 하나)과 DB·보기 추가 버튼. */
@@ -217,17 +253,29 @@ private fun DatabasesItem(viewModel: SettingsViewModel, actions: SettingsActions
     DatabasesContent(groups, viewModel::setEnabled, actions)
 }
 
-/** [DatabasesItem]의 그림(시험이 직접 그린다). 켜고 끄기는 [onToggle](대표 DB id, 켬)로 보낸다. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * [DatabasesItem]의 그림(시험이 직접 그린다). 카드 하나에 종류별 소제목과 DB 줄, 맨 아래 추가·보기 줄.
+ * 켜고 끄기는 [onToggle](대표 DB id, 켬)로 보낸다.
+ */
 @Composable
 internal fun DatabasesContent(groups: List<SourceGroup>, onToggle: (String, Boolean) -> Unit, actions: SettingsActions) {
-    Section(stringResource(R.string.settings_section_databases))
-    Text(stringResource(R.string.settings_databases_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    if (groups.isEmpty()) Text(stringResource(R.string.settings_no_databases), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    groups.groupBy { it.kind }.forEach { (kind, inKind) ->
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SubSection(stringResource(kind.label()))
-            inKind.forEach { group ->
+    SettingsGroup(title = stringResource(R.string.settings_section_databases), footer = stringResource(R.string.settings_databases_note)) {
+        if (groups.isEmpty()) {
+            Text(
+                stringResource(R.string.settings_no_databases),
+                Modifier.padding(horizontal = SettingsInset, vertical = 12.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        groups.groupBy { it.kind }.forEach { (kind, inKind) ->
+            Text(
+                stringResource(kind.label()),
+                Modifier.padding(start = SettingsInset, end = SettingsInset, top = 12.dp, bottom = 2.dp),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            inKind.forEachIndexed { index, group ->
+                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = SettingsInset), color = MaterialTheme.colorScheme.outlineVariant)
                 val id = group.main.dataSourceId
                 SourceCard(
                     group,
@@ -241,10 +289,17 @@ internal fun DatabasesContent(groups: List<SourceGroup>, onToggle: (String, Bool
                 )
             }
         }
-    }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = actions.onAddDatabase) { Text(stringResource(R.string.settings_add_database)) }
-        OutlinedButton(onClick = actions.onAddView) { Text(stringResource(R.string.settings_add_view)) }
+        HorizontalDivider(Modifier.padding(horizontal = SettingsInset, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        ListRow(
+            stringResource(R.string.settings_add_database),
+            leading = { Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            onClick = actions.onAddDatabase,
+        )
+        ListRow(
+            stringResource(R.string.settings_add_view),
+            leading = { Icon(Icons.AutoMirrored.Outlined.List, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+            onClick = actions.onAddView,
+        )
     }
 }
 
@@ -260,17 +315,17 @@ private fun DefaultDatabaseItem(defaultId: String?, viewModel: SettingsViewModel
     val sources by viewModel.sources.collectAsStateWithLifecycle()
     val enabled = sources.filter { it.enabled && it.sourceKind == SourceKind.CALENDAR }
     if (enabled.size <= 1) return
-    SubSection(stringResource(R.string.settings_default_database))
     val current = defaultId?.takeIf { id -> enabled.any { it.dataSourceId == id } } ?: enabled.first().dataSourceId
-    enabled.forEach { source -> RadioRow(source.name, source.dataSourceId == current) { viewModel.setDefaultDataSource(source.dataSourceId) } }
+    SettingsGroup(title = stringResource(R.string.settings_default_database)) {
+        enabled.forEach { source -> ListRadioRow(source.name, source.dataSourceId == current) { viewModel.setDefaultDataSource(source.dataSourceId) } }
+    }
 }
 
 /** AX-09 위젯 갤러리: 미리보기를 보고 바로 홈 화면에 놓는다. */
 @Composable
 private fun WidgetGalleryItem() {
     val context = LocalContext.current
-    Section(stringResource(R.string.settings_section_widget_gallery))
-    WidgetGalleryRow(onPin = { WidgetGallery.pin(context, it) })
+    WidgetGalleryRow(inset = SettingsInset, onPin = { WidgetGallery.pin(context, it) })
 }
 
 /** 설정의 '위젯' 목록: 홈 화면에 놓인 위젯을 읽어(설정에 돌아올 때마다 다시) 보여 주고 누르면 그 위젯의 설정을 연다. */
@@ -283,29 +338,42 @@ private fun WidgetListItem(onOpenRecipes: () -> Unit) {
         val job = scope.launch { widgets = withContext(Dispatchers.Default) { AllWidgets.placed(context) } }
         onPauseOrDispose { job.cancel() }
     }
-    WidgetListContent(widgets) { context.startActivity(AllWidgets.configIntent(context, it)) }
-    // Phase 11h RC-01: 소스·속성만 고르면 위젯이 완성돼 홈 화면에 놓이는 흐름. 읽는 동안에도 누를 수 있다.
-    OutlinedButton(onClick = onOpenRecipes) { Text(stringResource(R.string.settings_widgets_recipes)) }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        WidgetListContent(widgets) { context.startActivity(AllWidgets.configIntent(context, it)) }
+        // Phase 11h RC-01: 소스·속성만 고르면 위젯이 완성돼 홈 화면에 놓이는 흐름. 읽는 동안에도 누를 수 있다.
+        SettingsGroup {
+            ListRow(
+                stringResource(R.string.settings_widgets_recipes),
+                leading = { Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                onClick = onOpenRecipes,
+            )
+        }
+    }
 }
 
-/** [WidgetListItem]의 그림. [widgets]가 null이면 읽는 중이라 아무것도 그리지 않는다. */
+/** [WidgetListItem]의 그림. [widgets]가 null이면 읽는 중이라 카드 제목만 그린다. */
 @Composable
 internal fun WidgetListContent(widgets: List<PlacedWidget>?, onOpen: (Int) -> Unit) {
-    Section(stringResource(R.string.settings_section_widgets))
-    if (widgets == null) return
-    Text(stringResource(R.string.settings_widgets_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    if (widgets.isEmpty()) Text(stringResource(R.string.settings_widgets_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    widgets.forEach { widget ->
-        val description = stringResource(R.string.settings_widget_open, listOf(widget.kindLabel, widget.summary).filter { it.isNotBlank() }.joinToString(", "))
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { onOpen(widget.appWidgetId) }.semantics { contentDescription = description },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-                Text(widget.kindLabel)
-                if (widget.summary.isNotBlank()) Text(widget.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(stringResource(R.string.settings_widget_open_label), color = MaterialTheme.colorScheme.primary)
+    SettingsGroup(
+        title = stringResource(R.string.settings_section_widgets),
+        footer = if (widgets.isNullOrEmpty()) null else stringResource(R.string.settings_widgets_note),
+    ) {
+        if (widgets == null) return@SettingsGroup
+        if (widgets.isEmpty()) {
+            Text(
+                stringResource(R.string.settings_widgets_empty),
+                Modifier.padding(horizontal = SettingsInset, vertical = 12.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        widgets.forEach { widget ->
+            val description = stringResource(R.string.settings_widget_open, listOf(widget.kindLabel, widget.summary).filter { it.isNotBlank() }.joinToString(", "))
+            ListRow(
+                widget.kindLabel,
+                modifier = Modifier.semantics { contentDescription = description },
+                supporting = widget.summary.takeIf { it.isNotBlank() },
+                onClick = { onOpen(widget.appWidgetId) },
+            )
         }
     }
 }

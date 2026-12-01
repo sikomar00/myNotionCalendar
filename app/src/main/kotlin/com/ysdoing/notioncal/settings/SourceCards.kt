@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.ButtonDefaults
@@ -97,11 +96,9 @@ internal fun SourceCard(group: SourceGroup, actions: SourceCardActions) {
     val calendar = main.sourceKind == SourceKind.CALENDAR
     val title = group.title()
     val enabledLabel = stringResource(R.string.settings_source_enabled, title)
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp).testTag("sourceCard"),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // 설정 카드(SettingsGroup) 안의 한 칸이라 따로 바탕을 칠하지 않는다. 글자는 카드 안 다른 줄처럼 왼쪽 16dp에 맞춘다.
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("sourceCard")) {
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             if (calendar) {
                 // EX-03: 색 점을 누르면 DB 색·색 기준을 고른다(48dp). 켜고 끄는 줄 밖에 두어 색을 바꾸려다 DB가 꺼지지 않게 한다.
                 val colorLabel = stringResource(R.string.settings_color_button, title)
@@ -111,7 +108,7 @@ internal fun SourceCard(group: SourceGroup, actions: SourceCardActions) {
             }
             Row(
                 // 일정이 아닌 카드는 색 점 자리가 없으니 글자 버튼 줄과 이름 들여쓰기를 맞춘다.
-                Modifier.weight(1f).padding(start = if (calendar) 0.dp else 12.dp).heightIn(min = 48.dp)
+                Modifier.weight(1f).padding(start = if (calendar) 0.dp else 12.dp).heightIn(min = 52.dp)
                     .toggleable(value = main.enabled, role = Role.Switch, onValueChange = actions.onToggle)
                     .semantics { contentDescription = enabledLabel },
                 verticalAlignment = Alignment.CenterVertically,
@@ -124,7 +121,7 @@ internal fun SourceCard(group: SourceGroup, actions: SourceCardActions) {
                 Switch(checked = main.enabled, onCheckedChange = null, modifier = Modifier.padding(start = 8.dp))
             }
         }
-        Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             // 글꼴을 키우면 버튼이 다음 줄로 넘어가고 '삭제'는 늘 오른쪽 끝에 남는다.
             FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (calendar) {

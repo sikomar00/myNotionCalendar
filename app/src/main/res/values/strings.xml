@@ -53,7 +53,11 @@
     <string name="settings_tab_about">도움말·진단</string>
     <string name="settings_tab_widgets">위젯</string>
     <string name="settings_tab_problem">문제 있음</string>
-    <string name="settings_app_version">앱 버전 %1$s</string>
+    <string name="settings_app_version_label">앱 버전</string>
+    <string name="settings_section_calendar">달력</string>
+    <string name="settings_section_color">색</string>
+    <string name="settings_section_help">도움말</string>
+    <string name="settings_section_app">앱 정보</string>
     <string name="settings_section_widgets">홈 화면에 놓은 위젯</string>
     <string name="settings_section_widget_gallery">위젯 고르기</string>
     <string name="widget_gallery_pin">홈 화면에 놓기</string>
@@ -224,7 +228,7 @@
     <string name="all_notifications_blocked">알림 권한을 확인해 주세요</string>
     <string name="all_sync_interval">%1$d분마다 맞춰요</string>
     <string name="all_sync_problem">마지막으로 맞추지 못했어요</string>
-    <string name="all_notifications_sync">%1$s · %2$s</string>
+    <string name="all_notifications_sync">%1$s, %2$s</string>
     <string name="all_about">진단·앱 버전 %1$s</string>
     <string name="add_db_kind_ledger">가계부</string>
     <string name="add_db_ledger_amount_not_number">가계부로 쓰려면 금액 속성이 숫자여야 해요. 노션에서 금액 속성 유형을 숫자로 바꿔 주세요.</string>

@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.settings
 
+import com.ysdoing.notioncal.core.designsystem.SettingsInset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,8 +40,7 @@ import com.ysdoing.notioncal.toggleTab
  */
 @Composable
 internal fun HomeTabsEditor(tabs: List<HomeTab>, onChange: (List<HomeTab>) -> Unit, onReset: () -> Unit) {
-    Section(stringResource(R.string.settings_home_tabs))
-    Text(stringResource(R.string.settings_home_tabs_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // 제목·설명은 설정 카드(SettingsGroup)가 단다.
     Column {
         tabs.forEachIndexed { index, tab ->
             TabRow(
@@ -58,7 +58,7 @@ internal fun HomeTabsEditor(tabs: List<HomeTab>, onChange: (List<HomeTab>) -> Un
             TabRow(tab, shown = false, start = false, canUp = false, canDown = false, canToggle = true, onMove = {}, onToggle = { onChange(toggleTab(tabs, tab, it)) })
         }
     }
-    if (tabs != DEFAULT_TABS) TextButton(onClick = onReset, modifier = Modifier.testTag("homeTabsReset")) { Text(stringResource(R.string.settings_home_tabs_reset)) }
+    if (tabs != DEFAULT_TABS) TextButton(onClick = onReset, modifier = Modifier.padding(start = 4.dp).testTag("homeTabsReset")) { Text(stringResource(R.string.settings_home_tabs_reset)) }
 }
 
 @Composable
@@ -78,7 +78,10 @@ private fun TabRow(
         tab.required -> stringResource(R.string.settings_home_tabs_required)
         else -> null
     }
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("homeTab_${tab.name}"), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = SettingsInset, end = SettingsInset).testTag("homeTab_${tab.name}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Icon(tab.icon, contentDescription = null, tint = if (shown) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
             Text(name, color = if (shown) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)

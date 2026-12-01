@@ -30,13 +30,16 @@ class SettingsCategoriesTest {
     }
 
     @Test
-    fun headedItemsAreSeparatedByADividerExceptAtTheTopOfAPage() {
-        val database = pageEntries(SettingsTab.DATABASE)
-        assertEquals(listOf(SettingsItem.DATABASES, SettingsItem.DEFAULT_DATABASE, SettingsItem.DDAY), database.map { it.item })
-        assertEquals(listOf(false, false, true), database.map { it.dividerBefore }) // 첫 항목은 구분선이 없고, 머리가 있는 디데이는 앞과 나눈다
-        assertFalse(pageEntries(SettingsTab.CONNECTION).single().dividerBefore)
-        assertEquals(listOf(false, false, false, false, false, true, true), pageEntries(SettingsTab.DISPLAY).map { it.dividerBefore }) // 날씨·하단 탭만 머리가 있다
-        assertEquals(listOf(false, true), pageEntries(SettingsTab.NOTIFICATIONS).map { it.dividerBefore }) // 알림 · 동기화 두 묶음
+    fun cardGroupsCoverEveryItemOnceInOrder() {
+        // 토스·카카오식 카드 묶음(2026-12-01): 카드를 이어 붙이면 그 카테고리 항목이 순서대로 한 번씩 나온다.
+        SettingsTab.entries.forEach { tab -> assertEquals("$tab", itemsOf(tab), pageGroups(tab).flatMap { it.items }) }
+        val display = pageGroups(SettingsTab.DISPLAY)
+        assertEquals(4, display.size) // 달력·색·날씨·하단 탭
+        assertEquals(listOf(SettingsItem.WEEK_START, SettingsItem.HIDE_DONE, SettingsItem.HOLIDAYS, SettingsItem.WEEK_NUMBERS), display.first().items)
+        assertEquals(2, pageGroups(SettingsTab.NOTIFICATIONS).size) // 알림, 동기화 두 카드
+        // 스스로 카드를 그리는 항목(그릴 것이 없으면 카드도 없음)은 묶음에 혼자 있다.
+        SettingsTab.entries.flatMap(::pageGroups).filter { !it.framed }.forEach { assertEquals(1, it.items.size) }
+        assertFalse(pageGroups(SettingsTab.DATABASE).single { SettingsItem.DEFAULT_DATABASE in it.items }.framed)
     }
 
     @Test

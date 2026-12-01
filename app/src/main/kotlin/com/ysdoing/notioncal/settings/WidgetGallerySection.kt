@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.settings
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,16 +39,23 @@ import com.ysdoing.notioncal.widget.WidgetGallery
 internal fun WidgetGalleryRow(
     entries: List<WidgetGallery.Entry> = WidgetGallery.entries,
     canPin: Boolean = WidgetGallery.canPin(LocalContext.current),
+    /** 좌우 여백. 설정 카드 안에서는 카드 안 줄과 맞추려고 16dp를 준다(온보딩은 0). */
+    inset: Dp = 0.dp,
     onPin: (WidgetGallery.Entry) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(top = 4.dp, bottom = if (inset > 0.dp) 8.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (!canPin) {
-            Text(stringResource(R.string.widget_gallery_no_pin), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.widget_gallery_no_pin),
+                Modifier.padding(horizontal = inset),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         LazyRow(
             Modifier.fillMaxWidth().testTag("widgetGallery"),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(end = 16.dp),
+            contentPadding = PaddingValues(start = inset, end = 16.dp),
         ) {
             items(entries, key = { it.key }) { entry -> GalleryCard(entry, canPin) { onPin(entry) } }
         }

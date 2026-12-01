@@ -41,7 +41,7 @@ class AllScreenTest {
         assertEquals(SettingsTab.entries.toSet(), ALL_ROWS.toSet())
         compose.onNodeWithTag("all_widgets").assertIsDisplayed()
         compose.onNodeWithText("2개 쓰는 중").assertExists()
-        compose.onNodeWithText("일정 알림 꺼짐 · 30분마다 맞춰요").assertExists()
+        compose.onNodeWithText("일정 알림 꺼짐, 30분마다 맞춰요").assertExists()
         compose.onNodeWithTag("all_widgets").performClick()
         compose.onNodeWithTag("all_about").performClick()
         assertEquals(listOf(SettingsTab.WIDGETS, SettingsTab.ABOUT), opened)

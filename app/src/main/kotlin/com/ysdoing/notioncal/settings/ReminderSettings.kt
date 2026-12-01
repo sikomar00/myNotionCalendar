@@ -1,5 +1,8 @@
 package com.ysdoing.notioncal.settings
 
+import androidx.compose.foundation.layout.padding
+import com.ysdoing.notioncal.core.designsystem.SettingsInset
+import com.ysdoing.notioncal.core.designsystem.ListSwitchRow
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -79,7 +82,7 @@ internal fun ReminderSection(
         denied = !ok
         if (ok) onEnable(true)
     }
-    SwitchRow(stringResource(R.string.settings_reminders), enabled && granted, note = stringResource(R.string.settings_reminders_note)) { on ->
+    ListSwitchRow(stringResource(R.string.settings_reminders), enabled && granted, supporting = stringResource(R.string.settings_reminders_note)) { on ->
         when {
             !on -> onEnable(false)
             granted -> onEnable(true)
@@ -89,10 +92,11 @@ internal fun ReminderSection(
     if (denied && !granted) {
         Text(
             stringResource(R.string.settings_reminders_denied),
+            Modifier.padding(horizontal = SettingsInset),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
         )
-        TextButton(onClick = {
+        TextButton(modifier = Modifier.padding(start = 4.dp), onClick = {
             context.startActivity(
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -100,6 +104,7 @@ internal fun ReminderSection(
         }) { Text(stringResource(R.string.settings_holidays_open_app_settings)) }
     }
     if (!enabled || !granted) return
+    Column(Modifier.padding(horizontal = SettingsInset, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     if (!systemEnabled) {
         Text(
             stringResource(R.string.settings_reminders_blocked),
@@ -208,6 +213,7 @@ internal fun ReminderSection(
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }) { Text(stringResource(R.string.settings_reminders_exact_open)) }
+    }
     }
 }
 

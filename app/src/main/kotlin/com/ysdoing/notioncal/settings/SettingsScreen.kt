@@ -39,7 +39,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ysdoing.notioncal.R
 import com.ysdoing.notioncal.core.data.SettingsTab
-import com.ysdoing.notioncal.core.designsystem.SwitchRow
+import com.ysdoing.notioncal.core.designsystem.ListSwitchRow
+import com.ysdoing.notioncal.core.designsystem.SettingsInset
+import com.ysdoing.notioncal.core.designsystem.settingsBackground
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.Alignment
 import com.ysdoing.notioncal.core.sync.ConnectionResult
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.LocalContext
@@ -98,10 +104,13 @@ fun SettingsRoute(
 
     // AX-03: 설정은 '전체' 탭의 줄 하나가 여는 한 묶음이다(가로 카테고리 탭은 없앴다). 제목은 그 묶음 이름.
     val current = SettingsTab.fromId(tabId)
+    // 토스·카카오 설정식: 옅은 회색 바탕(상단바도 같은 색) 위에 흰 카드 묶음.
     Scaffold(
+        containerColor = settingsBackground,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(current?.label() ?: R.string.settings_title)) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = settingsBackground, scrolledContainerColor = settingsBackground),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.settings_back))
@@ -169,19 +178,17 @@ fun SettingsRoute(
 }
 
 @Composable
-internal fun Section(title: String) {
-    // 구역 제목은 먹색 굵은 글자(파랑은 누르는 것에만 쓴다).
-    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-}
-
-@Composable
 internal fun TokenSection(tokenSaved: Boolean?, connection: ConnectionUi, inputState: MutableState<String>, onSave: (String) -> Unit, onTest: () -> Unit) {
     // 토큰은 저장 상태(Bundle)에 남기지 않도록 remember만 쓰고(상태는 화면이 들고 있어 탭을 바꿔도 안 사라진다), 저장 후 바로 지운다. 표시는 항상 가린다.
     var input by inputState
-    Text(
-        stringResource(if (tokenSaved == true) R.string.settings_token_saved else R.string.settings_token_none),
-        style = MaterialTheme.typography.bodyMedium,
-    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (tokenSaved == true) Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(if (tokenSaved == true) R.string.settings_token_saved else R.string.settings_token_none),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
     OutlinedTextField(
         value = input,
         onValueChange = { input = it },
@@ -193,17 +200,19 @@ internal fun TokenSection(tokenSaved: Boolean?, connection: ConnectionUi, inputS
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
     )
     val testing = connection is ConnectionUi.Testing
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // 토스식 큰 버튼: 카드 폭을 채우고, 연결 확인이 있으면 둘이 반씩 나눈다.
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (tokenSaved == true) {
+            OutlinedButton(onClick = onTest, enabled = !testing, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.settings_test)) }
+        }
         Button(
             onClick = {
                 onSave(input)
                 input = ""
             },
             enabled = input.isNotBlank() && !testing,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
         ) { Text(stringResource(R.string.settings_save_and_test)) }
-        if (tokenSaved == true) {
-            OutlinedButton(onClick = onTest, enabled = !testing) { Text(stringResource(R.string.settings_test)) }
-        }
     }
     when (connection) {
         ConnectionUi.Idle -> Unit
@@ -233,7 +242,7 @@ internal fun HolidaySetting(show: Boolean, onChange: (Boolean) -> Unit) {
     }
     // 권한을 앱 설정에서 거둬 갔으면 꺼진 것으로 보인다.
     val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
-    SwitchRow(stringResource(R.string.settings_holidays), show && granted, note = stringResource(R.string.settings_holidays_note)) { on ->
+    ListSwitchRow(stringResource(R.string.settings_holidays), show && granted, supporting = stringResource(R.string.settings_holidays_note)) { on ->
         when {
             !on -> onChange(false)
             granted -> onChange(true)
@@ -243,10 +252,11 @@ internal fun HolidaySetting(show: Boolean, onChange: (Boolean) -> Unit) {
     if (denied && !granted) {
         Text(
             stringResource(R.string.settings_holidays_denied),
+            Modifier.padding(horizontal = SettingsInset),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
         )
-        TextButton(onClick = {
+        TextButton(modifier = Modifier.padding(start = 4.dp), onClick = {
             context.startActivity(
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

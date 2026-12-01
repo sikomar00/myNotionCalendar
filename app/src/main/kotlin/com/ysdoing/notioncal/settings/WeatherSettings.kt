@@ -1,5 +1,8 @@
 package com.ysdoing.notioncal.settings
 
+import com.ysdoing.notioncal.core.designsystem.SettingsInset
+import com.ysdoing.notioncal.core.designsystem.ListRow
+import com.ysdoing.notioncal.core.designsystem.ListSwitchRow
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -82,17 +85,17 @@ fun WeatherSection(settings: AppSettings, status: WeatherStatus, actions: Weathe
             actions.onMode(WeatherLocationMode.REGION)
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SwitchRow(
+    Column {
+        ListSwitchRow(
             stringResource(R.string.settings_weather), settings.weatherEnabled,
-            modifier = Modifier.testTag("weatherSwitch"), note = stringResource(R.string.settings_weather_note),
+            modifier = Modifier.testTag("weatherSwitch"), supporting = stringResource(R.string.settings_weather_note),
         ) { on ->
             actions.onEnable(on)
             if (on && settings.weatherPlace == null) picking = true // 위치를 먼저 고른다
         }
         if (!settings.weatherEnabled) return@Column
 
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = SettingsInset, vertical = 8.dp)) {
             listOf(WeatherLocationMode.REGION to R.string.settings_weather_region, WeatherLocationMode.COARSE to R.string.settings_weather_coarse)
                 .forEachIndexed { index, (mode, label) ->
                     SegmentedButton(
@@ -108,28 +111,40 @@ fun WeatherSection(settings: AppSettings, status: WeatherStatus, actions: Weathe
                     ) { Text(stringResource(label), maxLines = 1) }
                 }
         }
-        Text(
-            settings.weatherPlace?.name?.let { stringResource(R.string.settings_weather_place, it) } ?: stringResource(R.string.settings_weather_no_place),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        if (denied) {
-            Text(stringResource(R.string.settings_weather_denied), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-        }
-        if (locationFailed) {
-            Text(stringResource(R.string.settings_weather_location_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-        }
+        // 위치는 값 줄로 보인다. 지역 직접 선택이면 줄을 눌러 지역을 고른다(토스식 '값 ›' 줄).
+        val place = settings.weatherPlace?.name?.let { stringResource(R.string.settings_weather_place, it) } ?: stringResource(R.string.settings_weather_no_place)
         if (settings.weatherLocationMode == WeatherLocationMode.REGION) {
-            OutlinedButton(onClick = { picking = true }) { Text(stringResource(R.string.settings_weather_pick_region)) }
+            ListRow(stringResource(R.string.settings_weather_pick_region), supporting = place, onClick = { picking = true })
+        } else {
+            Text(place, Modifier.padding(horizontal = SettingsInset, vertical = 8.dp), style = MaterialTheme.typography.bodyLarge)
         }
-        SwitchRow(stringResource(R.string.settings_weather_month_cells), settings.weatherMonthCellIcons, onChange = actions.onMonthCells)
-        status.fetchedAt?.let {
+        if (denied) {
             Text(
-                stringResource(R.string.settings_weather_fetched, it.atZone(APP_ZONE).format(fetchedFormat)),
+                stringResource(R.string.settings_weather_denied),
+                Modifier.padding(horizontal = SettingsInset, vertical = 4.dp),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.error,
             )
         }
-        WeatherAttribution()
+        if (locationFailed) {
+            Text(
+                stringResource(R.string.settings_weather_location_failed),
+                Modifier.padding(horizontal = SettingsInset, vertical = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        ListSwitchRow(stringResource(R.string.settings_weather_month_cells), settings.weatherMonthCellIcons, onChange = actions.onMonthCells)
+        Column(Modifier.padding(horizontal = SettingsInset, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            status.fetchedAt?.let {
+                Text(
+                    stringResource(R.string.settings_weather_fetched, it.atZone(APP_ZONE).format(fetchedFormat)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            WeatherAttribution()
+        }
     }
     if (picking) {
         RegionPicker(
