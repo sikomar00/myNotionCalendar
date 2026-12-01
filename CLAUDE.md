@@ -8,11 +8,12 @@
 - 데이터가 바뀌면 즉시 위젯 갱신을 요청한다. 위젯 코드에서 네트워크를 호출하지 않는다.
 - Phase 종료 시 ./gradlew test lint 통과, 실기기 설치, adb 스크린샷으로 화면 확인. 확인 못 한 항목은 '미검증'으로 보고한다.
 
-# 개발 환경 (Windows 11)
-- PRD §4는 맥북 기준이지만 실제 개발은 Windows PC에서 한다. 셸은 PowerShell, Bash(Git Bash) 둘 다 있다.
-- JDK: Android Studio 내장 JBR (`C:\Program Files\Android\Android Studio\jbr`). PATH에 없으므로 빌드 전 `JAVA_HOME`을 이 경로로 지정한다.
-- SDK: `%LOCALAPPDATA%\Android\Sdk` (local.properties의 sdk.dir). adb: `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`.
-- 빌드: `gradlew.bat test lint assembleDebug`. 스크린샷: `adb exec-out screencap -p > docs/shots/<이름>.png`.
+# 개발 환경 (macOS, 맥북 전용 — 2026-12-01 사용자 결정, Windows PC 없음)
+- 셸은 zsh. `./gradlew`에 실행 권한이 없어 `sh ./gradlew …`로 실행한다.
+- JDK: Android Studio 내장 JBR. 빌드 전 `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`.
+- SDK: `~/Library/Android/sdk`. `local.properties`(git 제외)가 없으면 `export ANDROID_HOME=~/Library/Android/sdk`. 플랫폼 `android-37`과 `android-37.1`(Compose 1.13이 compileSdk 37.1을 요구, Phase 14c) 둘 다 필요하다. adb: `~/Library/Android/sdk/platform-tools/adb`.
+- 빌드: `sh ./gradlew test lint assembleDebug verifyRoborazziDebug`. 스크린샷: `adb exec-out screencap -p > docs/shots/<이름>.png`.
+- 기준 이미지(Roborazzi)를 다시 기록할 때는 `recordRoborazziDebug`가 전부 다시 쓰므로 `verifyRoborazziDebug`에서 실패한 파일만 남기고 나머지는 되돌린다.
 - StrictMode 확인(PF-03): `adb logcat -d -s NotionCalStrictMode:W` 결과가 0줄이어야 한다. One UI 내부 위반(Typeface.setFlipFonts, IdsController, InputRune, 권한 창 등 startActivity 때 시스템 서버 ASKS)은 D 레벨 'OEM 위반 무시'로만 남는다. 새 OEM 예외는 근거 스택을 확인한 뒤에만 `StrictModeSetup.oemFrames`에 추가한다.
 
 # 모듈 규칙 (PRD §7)

@@ -209,12 +209,13 @@
 
 ## 6. 설치와 사용
 
-### 빌드 (Windows 기준)
+### 빌드 (macOS)
 
 ```bash
-# JDK는 Android Studio 내장 JBR을 쓴다
-export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
-./gradlew.bat test lint assembleDebug
+# JDK는 Android Studio 내장 JBR, SDK는 기본 위치(플랫폼 android-37·android-37.1 필요)
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+export ANDROID_HOME=~/Library/Android/sdk
+sh ./gradlew test lint assembleDebug verifyRoborazziDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
