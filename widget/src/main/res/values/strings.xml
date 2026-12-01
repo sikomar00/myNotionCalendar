@@ -118,7 +118,7 @@
     <string name="dday_widget_date">%1$d월 %2$d일</string>
     <string name="widget_config_dday">보여 줄 디데이</string>
     <string name="widget_config_dday_nearest">가장 가까운 디데이</string>
-    <string name="widget_config_dday_none">고정한 디데이가 없어요. 앱의 설정 → 디데이에서 고정해 주세요.</string>
+    <string name="widget_config_dday_none">고정한 디데이가 없어요. 앱의 전체 › 데이터베이스 › 디데이 관리에서 고정해 주세요.</string>
     <string name="book_widget_label">노션 책 갤러리</string>
     <string name="book_widget_description">노션에서 읽는 중인 책의 표지와 읽은 비율을 보여 줘요. 표지를 누르면 그 노션 페이지가 열려요</string>
     <string name="book_widget_empty">읽는 중인 책이 없어요</string>
@@ -332,5 +332,5 @@
     <string name="widget_config_weather_days">날짜마다 날씨</string>
     <string name="widget_config_weather_days_note">요일 옆에 날씨 아이콘을 붙여요. 예보는 오늘부터 열흘까지예요.</string>
     <string name="widget_config_weather_note">아이콘과 최고·최저 기온을 보여 줘요. \'달력 + 일정\'은 목록 날짜 머리에도 아이콘을 붙여요.</string>
-    <string name="widget_config_weather_off">앱 설정 → 날씨를 켜면 보여요.</string>
+    <string name="widget_config_weather_off">앱의 전체 › 화면 › 날씨를 켜면 보여요.</string>
 </resources>

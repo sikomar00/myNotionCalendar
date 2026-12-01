@@ -271,7 +271,8 @@ fun DayList(
 private fun timeText(event: CalendarEvent): String {
     val start = event.startTime ?: return stringResource(R.string.qs_all_day)
     val from = start.atZone(APP_ZONE).format(timeFormat)
-    val to = event.endTime?.atZone(APP_ZONE)?.format(timeFormat)
+    // 끝이 시작과 같은 시각이면(노션에서 끝 시간을 시작과 똑같이 둔 일정) '07:00–07:00' 대신 시작만 쓴다.
+    val to = event.endTime?.takeIf { it != start }?.atZone(APP_ZONE)?.format(timeFormat)
     return if (to != null) "$from–$to" else from
 }
 

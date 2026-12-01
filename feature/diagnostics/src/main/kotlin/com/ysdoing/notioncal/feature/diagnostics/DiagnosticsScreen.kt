@@ -1,5 +1,9 @@
 package com.ysdoing.notioncal.feature.diagnostics
 
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.Icons
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -119,7 +123,11 @@ fun DiagnosticsScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.diag_title)) },
                 navigationIcon = {
-                    if (onBack != null) TextButton(onClick = onBack) { Text(stringResource(R.string.diag_back)) }
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.diag_back))
+                        }
+                    }
                 },
             )
         },

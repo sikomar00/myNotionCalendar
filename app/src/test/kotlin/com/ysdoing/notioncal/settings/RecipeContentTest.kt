@@ -139,7 +139,7 @@ class RecipeContentTest {
         compose.onNodeWithText("노션 보기 추가").performScrollTo().performClick()
         assertEquals(listOf("addView"), calls)
         compose.onNodeWithText("미리보기 자리").assertDoesNotExist()
-        compose.onNodeWithText("홈 화면에 추가").assertIsNotEnabled()
+        compose.onNodeWithText("홈 화면에 추가").assertDoesNotExist() // 쓸 수 없는 버튼은 숨긴다
     }
 
     @Test

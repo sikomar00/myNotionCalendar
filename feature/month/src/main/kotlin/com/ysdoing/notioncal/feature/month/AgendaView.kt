@@ -200,7 +200,7 @@ private fun AgendaEventRow(event: CalendarEvent, continues: Boolean, onEventClic
     val time = when {
         event.isMultiDay -> stringResource(if (continues) R.string.agenda_continues else R.string.agenda_multi_day)
         event.startTime == null -> stringResource(R.string.timegrid_all_day)
-        else -> listOfNotNull(event.startTime, event.endTime).joinToString("–") { it.atZone(APP_ZONE).format(agendaTime) }
+        else -> listOfNotNull(event.startTime, event.endTime).distinct().joinToString("–") { it.atZone(APP_ZONE).format(agendaTime) }
     }
     val doneLabel = stringResource(R.string.a11y_done)
     Row(

@@ -206,7 +206,7 @@ class LedgerScreenTest {
         var opened = 0
         compose.setContent { MaterialTheme { LedgerScreen(board(emptyList(), registered = false), LedgerActions(onOpenSettings = { opened++ })) } }
         compose.onNodeWithText("노션 가계부를 등록하면 여기서 바로 볼 수 있어요").assertExists()
-        compose.onNodeWithText("설정 열기").performClick()
+        compose.onNodeWithText("데이터베이스 추가").performClick()
         assertEquals(1, opened)
     }
 

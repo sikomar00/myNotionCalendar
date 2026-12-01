@@ -20,7 +20,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -103,7 +102,12 @@ internal fun RecipeContent(ui: RecipeUi, actions: RecipeActions, preview: @Compo
         RecipeChips(recipe, actions.onRecipe)
         Text(stringResource(describe(recipe)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val candidates = Recipes.candidates(recipe, views)
-        if (candidates.isEmpty()) NoMatchingView(recipe, actions.onAddView) else PicksSection(ui.draft, candidates, actions)
+        // 맞는 보기가 없을 때는 할 일이 '보기 추가' 하나뿐이니 쓸 수 없는 '홈 화면에 추가'는 숨긴다.
+        if (candidates.isEmpty()) {
+            NoMatchingView(recipe, actions.onAddView)
+            return@Column
+        }
+        PicksSection(ui.draft, candidates, actions)
         if (ui.config != null) {
             Text(stringResource(R.string.recipe_section_preview), style = MaterialTheme.typography.titleSmall)
             preview()
@@ -125,8 +129,9 @@ private fun RecipeChips(selected: Recipe, onSelect: (Recipe) -> Unit) {
 
 @Composable
 private fun NoMatchingView(recipe: Recipe, onAddView: () -> Unit) {
-    Text(stringResource(R.string.recipe_no_view, stringResource(needs(recipe))), color = MaterialTheme.colorScheme.error)
-    OutlinedButton(onClick = onAddView) { Text(stringResource(R.string.recipe_add_view)) }
+    // 오류가 아니라 다음 할 일 안내다(빨간 글씨는 실패에만 쓴다).
+    Text(stringResource(R.string.recipe_no_view, stringResource(needs(recipe))), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Button(onClick = onAddView) { Text(stringResource(R.string.recipe_add_view)) }
 }
 
 /** 고른 레시피에 맞는 보기와 그 보기의 속성 고르기. 보기를 바꾸면 속성은 새 보기에서 다시 고른다(화면 상태가 [RecipeDraft]다). */

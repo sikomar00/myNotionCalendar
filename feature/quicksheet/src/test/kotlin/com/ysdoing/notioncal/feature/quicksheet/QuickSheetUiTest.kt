@@ -218,6 +218,17 @@ class QuickSheetUiTest {
         assertEquals("p1" to true, toggled)
     }
 
+    @Test
+    fun dayListShowsOnlyTheStartWhenTheEventEndsWhenItStarts() {
+        // 끝 시간이 시작과 같은 일정은 '10:00–10:00'이 아니라 '10:00'만 보인다(시간 범위는 그대로).
+        val zero = event("p1", "알림", time = "2026-10-13T01:00:00Z").let { it.copy(endTime = it.startTime) }
+        val hour = event("p3", "회의", time = "2026-10-13T02:00:00Z")
+        compose.setContent { MaterialTheme { DayList(listOf(zero, hour), onToggle = { _, _ -> }, onOpen = {}) } }
+        compose.onNodeWithText("10:00").assertExists()
+        compose.onNodeWithText("10:00–10:00").assertDoesNotExist()
+        compose.onNodeWithText("11:00–12:00").assertExists()
+    }
+
     // --- Phase 11b 부록 A 회귀 시험
 
     @Test

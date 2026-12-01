@@ -69,7 +69,7 @@ class HabitScreenTest {
         var opened = 0
         compose.setContent { MaterialTheme { HabitScreen(HabitBoard(today, emptyList()), onToggle = { _, _ -> }, onOpenSettings = { opened++ }) } }
         compose.onNodeWithText("노션 습관 기록을 등록하면 여기서 바로 체크할 수 있어요").assertExists()
-        compose.onNodeWithText("설정 열기").performClick()
+        compose.onNodeWithText("데이터베이스 추가").performClick()
         assertEquals(1, opened)
     }
 }

@@ -129,10 +129,10 @@ fun TodayScreen(
         snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = 72.dp)) },
     ) { padding ->
         if (state == null) return@Scaffold
-        // 아래 80dp: 탭 공용 + 버튼이 마지막 카드를 가리지 않게(AX-10).
+        // 아래 96dp: 탭 공용 + 버튼(56dp+여백 16dp)이 마지막 줄을 가리지 않게 넉넉히(AX-10).
         LazyColumn(
             Modifier.padding(padding).fillMaxSize().testTag("todayList"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 80.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "events") { EventsCard(state.events, actions, onToggleEvent) }

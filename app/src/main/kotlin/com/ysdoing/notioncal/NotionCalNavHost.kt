@@ -151,7 +151,8 @@ fun NotionCalNavHost(
                     if (home.shouldOnboard()) nav.navigate(Routes.ONBOARDING) { launchSingleTop = true }
                 }
             }
-            val openDatabase = status.onOpenDatabase
+            // 기록·오늘 탭의 '데이터베이스 추가'는 설정 목록을 거치지 않고 추가 화면(노션 목록 고르기)으로 바로 간다.
+            val openDatabase = { nav.navigate(Routes.ADD_DATABASE) { launchSingleTop = true } }
             var addEvent by rememberSaveable { mutableStateOf(false) }
             var pickingView by rememberSaveable { mutableStateOf(false) }
             val switcher: @Composable () -> Unit = { RecordSwitcher(section, onSelect = home::setRecordSection) }

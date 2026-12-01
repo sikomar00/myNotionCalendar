@@ -36,8 +36,8 @@
     <string name="ledger_day_planned">예정 %1$s</string>
     <string name="ledger_day_income">수입 %1$s</string>
     <string name="ledger_empty_title">노션 가계부를 등록하면 여기서 바로 볼 수 있어요</string>
-    <string name="ledger_empty_body">설정 → 데이터베이스 추가에 노션 💰 자금 관리의 거래내역 데이터베이스 링크를 넣고 종류를 가계부로 골라 주세요. 예산·카테고리 마스터도 함께 등록돼요.</string>
-    <string name="ledger_open_settings">설정 열기</string>
+    <string name="ledger_empty_body">노션 목록에서 💰 자금 관리의 거래내역 데이터베이스를 골라 주세요. 종류는 이름을 보고 골라 두고, 예산·카테고리 마스터도 함께 등록돼요.</string>
+    <string name="ledger_open_settings">데이터베이스 추가</string>
     <string name="ledger_input_title">%1$d월 %2$d일(%3$s)</string>
     <string name="ledger_input_actual">앱입력</string>
     <string name="ledger_input_planned">예정</string>
@@ -50,7 +50,7 @@
     <string name="ledger_input_line_amount">%1$s원</string>
     <string name="ledger_input_line_read">읽은 값: %1$s</string>
     <string name="ledger_input_save">저장하기</string>
-    <string name="ledger_input_no_ledger">설정 → 데이터베이스 추가에서 거래내역 데이터베이스를 먼저 등록해 주세요.</string>
+    <string name="ledger_input_no_ledger">전체 › 데이터베이스에서 거래내역 데이터베이스를 먼저 등록해 주세요.</string>
     <string name="ledger_day_title">%1$d월 %2$d일(%3$s)</string>
     <string name="ledger_day_add">이 날 추가</string>
     <string name="ledger_day_empty">이 날 거래가 없어요</string>
