@@ -147,11 +147,16 @@ private val PERIOD_CHOICES = listOf(
  */
 @Composable
 internal fun TileSettings(views: List<ViewSnapshotEntity>, layout: WidgetLayout, set: (WidgetLayout) -> Unit) {
+    ConfigCard(stringResource(R.string.layout_tile_config_title), stringResource(R.string.layout_tile_config_note, WidgetLayout.TILE_LIMIT)) {
+        TileSettingsBody(views, layout, set)
+    }
+}
+
+@Composable
+private fun TileSettingsBody(views: List<ViewSnapshotEntity>, layout: WidgetLayout, set: (WidgetLayout) -> Unit) {
     val context = LocalContext.current
     val columnsOf = remember(views) { views.associate { it.viewId to ViewJson.columns(it.columnInfo) } }
     var draft by remember { mutableStateOf<TileDraft?>(null) }
-    ConfigSection(stringResource(R.string.layout_tile_config_title))
-    ConfigNote(stringResource(R.string.layout_tile_config_note, WidgetLayout.TILE_LIMIT))
     layout.tiles.forEach { tile ->
         val view = views.firstOrNull { it.viewId == tile.viewId }
         val name = tileLabel(context, tile, view?.name, columnsOf[tile.viewId].orEmpty())
@@ -176,7 +181,7 @@ internal fun TileSettings(views: List<ViewSnapshotEntity>, layout: WidgetLayout,
         return
     }
     val canAdd = layout.addTile(AggTile("t", "v")) != null
-    TextButton(onClick = { views.firstOrNull()?.let { draft = TileDraft().withView(it.viewId, columnsOf[it.viewId].orEmpty()) } }, enabled = views.isNotEmpty() && canAdd) {
+    OutlinedButton(onClick = { views.firstOrNull()?.let { draft = TileDraft().withView(it.viewId, columnsOf[it.viewId].orEmpty()) } }, enabled = views.isNotEmpty() && canAdd) {
         Text(stringResource(R.string.layout_tile_add))
     }
     if (!canAdd) ConfigNote(stringResource(R.string.layout_tile_limit, WidgetLayout.TILE_LIMIT))

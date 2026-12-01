@@ -1,10 +1,9 @@
 package com.ysdoing.notioncal.widget
 
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import com.ysdoing.notioncal.core.data.AppSettings
 import com.ysdoing.notioncal.core.data.CalendarEvent
 import com.ysdoing.notioncal.core.data.WidgetConfig
@@ -91,12 +90,10 @@ internal fun formViewIds(kind: ConfigKind, config: WidgetConfig): List<String> =
 
 private fun layoutOf(config: WidgetConfig) = WidgetLayout.parse(config.layoutJson)
 
-/** 설정 화면의 탭 줄(내용·모양·동작). */
+/** 설정 화면의 탭 줄(내용·모양·동작): 고른 칸만 흰 알약으로 뜨는 구간 선택 모양(앱 설정 화면과 같은 토스식). */
 @Composable
-internal fun ConfigTabRow(tabs: List<ConfigTab>, selected: ConfigTab, onSelect: (ConfigTab) -> Unit) {
-    PrimaryTabRow(selectedTabIndex = tabs.indexOf(selected)) {
-        tabs.forEach { tab -> Tab(selected = tab == selected, onClick = { onSelect(tab) }, text = { Text(stringResource(tab.label)) }) }
-    }
+internal fun ConfigTabRow(tabs: List<ConfigTab>, selected: ConfigTab, modifier: Modifier = Modifier, onSelect: (ConfigTab) -> Unit) {
+    SegmentedChoice(tabs.map { it to stringResource(it.label) }, selected, role = Role.Tab, modifier = modifier, onSelect = onSelect)
 }
 
 private val ConfigTab.label: Int

@@ -109,14 +109,19 @@ internal fun changeSummary(context: Context, change: ActionChange, column: ViewC
 @Composable
 internal fun ActionButtonSettings(viewIds: List<String>, data: ConfigData, config: WidgetConfig, onChange: (WidgetConfig) -> Unit) {
     if (viewIds.isEmpty()) return
+    ConfigCard(stringResource(R.string.widget_action_title), stringResource(R.string.widget_action_note, ViewActions.LIMIT)) {
+        ActionButtonList(viewIds, data, config, onChange)
+    }
+}
+
+@Composable
+private fun ActionButtonList(viewIds: List<String>, data: ConfigData, config: WidgetConfig, onChange: (WidgetConfig) -> Unit) {
     val context = LocalContext.current
     val actions = remember(config.actionsJson) { ViewActions.parse(config.actionsJson) }
     val views = remember(data.views, viewIds) { data.views.filter { it.viewId in viewIds } }
     val columnsOf = remember(views) { views.associate { it.viewId to ViewJson.columns(it.columnInfo) } }
     val set = { new: List<ViewAction> -> onChange(config.copy(actionsJson = ViewActions.encode(new))) }
     var draft by remember { mutableStateOf<ViewAction?>(null) }
-    ConfigSection(stringResource(R.string.widget_action_title))
-    ConfigNote(stringResource(R.string.widget_action_note, ViewActions.LIMIT))
     actions.forEach { action ->
         val view = views.firstOrNull { it.viewId == action.viewId }
         val columns = columnsOf[action.viewId].orEmpty()
@@ -140,7 +145,7 @@ internal fun ActionButtonSettings(viewIds: List<String>, data: ConfigData, confi
         return
     }
     val canAdd = actions.size < ViewActions.LIMIT && views.any { actionColumns(columnsOf[it.viewId].orEmpty()).isNotEmpty() }
-    TextButton(onClick = { views.firstOrNull { actionColumns(columnsOf[it.viewId].orEmpty()).isNotEmpty() }?.let { draft = ViewAction("", it.viewId, "", emptyList()).withView(it.viewId, columnsOf[it.viewId].orEmpty()) } }, enabled = canAdd) {
+    OutlinedButton(onClick = { views.firstOrNull { actionColumns(columnsOf[it.viewId].orEmpty()).isNotEmpty() }?.let { draft = ViewAction("", it.viewId, "", emptyList()).withView(it.viewId, columnsOf[it.viewId].orEmpty()) } }, enabled = canAdd) {
         Text(stringResource(R.string.widget_action_add))
     }
     if (actions.size >= ViewActions.LIMIT) ConfigNote(stringResource(R.string.widget_action_limit, ViewActions.LIMIT))

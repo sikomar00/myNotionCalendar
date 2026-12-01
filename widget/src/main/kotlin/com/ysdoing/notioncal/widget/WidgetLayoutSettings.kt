@@ -45,30 +45,33 @@ internal fun LayoutSettings(views: List<ViewSnapshotEntity>, config: WidgetConfi
     // 마지막으로 본 탭은 번호라서, 탭을 빼거나 옮기면 같은 보기를 가리키도록 번호를 다시 맞춘다.
     val columnsOf = remember(views) { views.associate { it.viewId to ViewJson.columns(it.columnInfo) } }
     val set = { new: WidgetLayout -> onChange(config.copy(layoutJson = WidgetLayout.encode(new), lastTab = new.tabIndexAfter(layout, config.lastTab))) }
-    ConfigSection(stringResource(R.string.layout_config_mode))
-    ChoiceChips(
-        listOf(
-            LayoutMode.SINGLE to R.string.layout_config_mode_single, LayoutMode.TABS to R.string.layout_config_mode_tabs,
-            LayoutMode.SECTIONS to R.string.layout_config_mode_sections, LayoutMode.MERGED to R.string.layout_config_mode_merged,
-        ),
-        layout.mode,
-    ) { set(layout.withMode(it)) }
-    ConfigSection(stringResource(R.string.layout_config_views))
-    views.forEach { view ->
-        CheckboxRow(view.name.ifBlank { stringResource(R.string.widget_config_view_untitled) }, layout.items.any { it.viewId == view.viewId }) { on ->
-            set(layout.toggle(view.viewId, on) ?: layout) // 상한을 넘으면 그대로 둔다
-        }
+    ConfigCard(stringResource(R.string.layout_config_mode)) {
+        ChoiceChips(
+            listOf(
+                LayoutMode.SINGLE to R.string.layout_config_mode_single, LayoutMode.TABS to R.string.layout_config_mode_tabs,
+                LayoutMode.SECTIONS to R.string.layout_config_mode_sections, LayoutMode.MERGED to R.string.layout_config_mode_merged,
+            ),
+            layout.mode,
+            segmented = true,
+        ) { set(layout.withMode(it)) }
     }
-    if (views.isEmpty()) ConfigNote(stringResource(R.string.widget_config_view_none))
-    when (layout.mode) {
-        LayoutMode.TABS -> ConfigNote(stringResource(R.string.layout_config_limit_tabs, LayoutMode.TABS.limit))
-        LayoutMode.SECTIONS -> {
-            val tileRow = layout.tiles.isNotEmpty() // 집계 타일 줄이 섹션 한 자리를 쓴다
-            ConfigNote(stringResource(R.string.layout_config_limit_sections, LayoutMode.SECTIONS.limit - if (tileRow) 1 else 0))
-            if (tileRow) ConfigNote(stringResource(R.string.layout_config_limit_tile_row))
+    ConfigCard(stringResource(R.string.layout_config_views)) {
+        views.forEach { view ->
+            CheckboxRow(view.name.ifBlank { stringResource(R.string.widget_config_view_untitled) }, layout.items.any { it.viewId == view.viewId }) { on ->
+                set(layout.toggle(view.viewId, on) ?: layout) // 상한을 넘으면 그대로 둔다
+            }
         }
-        LayoutMode.MERGED -> ConfigNote(stringResource(R.string.layout_config_limit_merged, LayoutMode.MERGED.limit))
-        LayoutMode.SINGLE -> Unit
+        if (views.isEmpty()) ConfigNote(stringResource(R.string.widget_config_view_none))
+        when (layout.mode) {
+            LayoutMode.TABS -> ConfigNote(stringResource(R.string.layout_config_limit_tabs, LayoutMode.TABS.limit))
+            LayoutMode.SECTIONS -> {
+                val tileRow = layout.tiles.isNotEmpty() // 집계 타일 줄이 섹션 한 자리를 쓴다
+                ConfigNote(stringResource(R.string.layout_config_limit_sections, LayoutMode.SECTIONS.limit - if (tileRow) 1 else 0))
+                if (tileRow) ConfigNote(stringResource(R.string.layout_config_limit_tile_row))
+            }
+            LayoutMode.MERGED -> ConfigNote(stringResource(R.string.layout_config_limit_merged, LayoutMode.MERGED.limit))
+            LayoutMode.SINGLE -> Unit
+        }
     }
     if (layout.mode != LayoutMode.SINGLE && layout.items.isNotEmpty()) {
         val order = when (layout.mode) {
@@ -76,12 +79,13 @@ internal fun LayoutSettings(views: List<ViewSnapshotEntity>, config: WidgetConfi
             LayoutMode.MERGED -> R.string.layout_config_order_merged
             else -> R.string.layout_config_order_sections
         }
-        ConfigSection(stringResource(order))
-        layout.items.forEachIndexed { index, item ->
-            // 이름 없는 보기도 노션에서 허용된다. 등록 목록에 없을 때만 '지워진 보기'다.
-            val name = views.firstOrNull { it.viewId == item.viewId }?.name?.ifBlank { stringResource(R.string.widget_config_view_untitled) } ?: stringResource(R.string.layout_config_gone)
-            LayoutItemEditor(name, index, layout, set)
-            if (layout.mode == LayoutMode.MERGED) MergedSourceEditor(layout.items[index], columnsOf[layout.items[index].viewId].orEmpty(), layout, set)
+        ConfigCard(stringResource(order)) {
+            layout.items.forEachIndexed { index, item ->
+                // 이름 없는 보기도 노션에서 허용된다. 등록 목록에 없을 때만 '지워진 보기'다.
+                val name = views.firstOrNull { it.viewId == item.viewId }?.name?.ifBlank { stringResource(R.string.widget_config_view_untitled) } ?: stringResource(R.string.layout_config_gone)
+                LayoutItemEditor(name, index, layout, set)
+                if (layout.mode == LayoutMode.MERGED) MergedSourceEditor(layout.items[index], columnsOf[layout.items[index].viewId].orEmpty(), layout, set)
+            }
         }
     }
     if (layout.mode == LayoutMode.SECTIONS) TileSettings(views, layout, set)

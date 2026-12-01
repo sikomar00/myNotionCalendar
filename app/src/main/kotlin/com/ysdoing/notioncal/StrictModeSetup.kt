@@ -19,6 +19,8 @@ object StrictModeSetup {
         "com.samsung.android.rune.InputRune.", // 삼성 키 입력 처리 초기화 시 파일 확인
         // 삼성 시스템 서버의 앱 실행 검사(ASKS). 권한 창 등 startActivity 바인더 호출에 서버 쪽 디스크 읽기가 붙어 온다(2026-10-14 S25 확인).
         "com.android.server.asks.",
+        // 삼성 시스템 서버의 앱 얼림 관리(Freecess). WorkManager 작업이 끝날 때 jobFinished 바인더 호출에 서버 쪽 디스크 읽기가 붙어 온다(2026-12-01 S25 확인, 앱 프레임 없음).
+        "com.android.server.am.FreecessController.",
     )
 
     private val direct = Executor { it.run() }

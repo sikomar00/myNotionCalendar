@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.ysdoing.notioncal.core.data.WidgetConfig
+import com.ysdoing.notioncal.core.data.view.ViewPreset
 import com.ysdoing.notioncal.core.data.view.ViewPresets
 
 private val NUMBER_STEPS = listOf(1, 5, 10, 50, 100)
@@ -25,9 +26,10 @@ private val NUMBER_STEPS = listOf(1, 5, 10, 50, 100)
 @Composable
 internal fun ActionSettings(kind: ConfigKind, data: ConfigData, config: WidgetConfig, onChange: (WidgetConfig) -> Unit, onCreatePreset: (String) -> Unit) {
     // IX-03: 숫자 열의 − + 가 한 번에 바꾸는 값. 정수 단계만 고른다(소수 단계는 시트에서 직접 고친다).
-    ConfigSection(stringResource(R.string.widget_config_number_step))
-    ChoiceChips(NUMBER_STEPS.map { it to null }, config.numberStep.toInt().takeIf { it.toDouble() == config.numberStep } ?: -1) {
-        onChange(config.copy(numberStep = it.toDouble()))
+    ConfigCard(stringResource(R.string.widget_config_number_step)) {
+        ChoiceChips(NUMBER_STEPS.map { it to null }, config.numberStep.toInt().takeIf { it.toDouble() == config.numberStep } ?: -1, segmented = true) {
+            onChange(config.copy(numberStep = it.toDouble()))
+        }
     }
     // 프리셋 줄은 보기 하나(단일, 또는 보기가 하나뿐인 섹션)일 때만 그려지니(탭·여러 보기는 보기마다 값이 달라 뜻이 안 맞는다) 목록도 그때만 둔다. 배치 글자를 읽는 것은 바뀔 때만 한다.
     val applies = remember(kind, config.layoutJson) { presetsApply(kind, config) }
@@ -42,7 +44,11 @@ internal fun ActionSettings(kind: ConfigKind, data: ConfigData, config: WidgetCo
 @Composable
 private fun PresetList(config: WidgetConfig, viewId: String?, onChange: (WidgetConfig) -> Unit, onCreatePreset: (String) -> Unit) {
     val presets = remember(config.presetsJson) { ViewPresets.parse(config.presetsJson) }
-    ConfigSection(stringResource(R.string.widget_config_presets))
+    ConfigCard(stringResource(R.string.widget_config_presets)) { PresetRows(presets, config, viewId, onChange, onCreatePreset) }
+}
+
+@Composable
+private fun PresetRows(presets: List<ViewPreset>, config: WidgetConfig, viewId: String?, onChange: (WidgetConfig) -> Unit, onCreatePreset: (String) -> Unit) {
     // 만들기 버튼은 보기를 골랐을 때만 있다.
     if (presets.isEmpty()) ConfigNote(stringResource(if (viewId != null) R.string.widget_config_presets_none else R.string.widget_config_presets_none_pick))
     presets.forEach { preset ->

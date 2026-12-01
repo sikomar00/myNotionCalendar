@@ -11,6 +11,23 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import com.ysdoing.notioncal.core.designsystem.settingsBackground
+import com.ysdoing.notioncal.core.designsystem.settingsCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.layout.Box
@@ -93,11 +110,16 @@ class WidgetConfigActivity : ComponentActivity() {
         val previewSize = widgetSize()
         setContent {
             NotionCalTheme {
-                Surface(Modifier.fillMaxSize()) {
+                Surface(Modifier.fillMaxSize(), color = settingsBackground) {
                     ConfigScreen(deps, previewSize, onSaved = ::finishSaved)
                 }
             }
         }
+    }
+
+    /** 어떤 위젯인지(런처 목록의 이름, 예: '노션 보기'). 제목 아래에 작게 보인다. */
+    private val widgetLabel by lazy {
+        AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)?.loadLabel(packageManager).orEmpty()
     }
 
     /** 프리셋 만들기 시트가 돌려준 프리셋. 화면이 목록에 더하고 비운다(DB는 '저장'에서 목록과 함께 쓴다). */
@@ -151,7 +173,8 @@ class WidgetConfigActivity : ComponentActivity() {
             val ddays = if (kind == ConfigKind.DDAY || kind == ConfigKind.DDAY_LIST) deps.ddays().observeVisible(today).first() else emptyList()
             val views = if (kind == ConfigKind.VIEW || kind == ConfigKind.LAYOUT || kind == ConfigKind.BOOK) deps.views().observeRegistered().first() else emptyList()
             // 집계 타일 미리보기는 등록한 보기의 실제 행으로 계산한다(보기마다 한 번, 행 JSON을 읽으니 메인 스레드 밖에서).
-            val boards = if (kind == ConfigKind.LAYOUT) withContext(Dispatchers.Default) { views.associate { it.viewId to deps.views().observe(it.viewId).first() } } else emptyMap()
+            // 보기·책 위젯 미리보기도 예시가 아니라 고른 보기의 실제 행으로 그린다.
+            val boards = if (kind == ConfigKind.LAYOUT || kind == ConfigKind.VIEW || kind == ConfigKind.BOOK) withContext(Dispatchers.Default) { views.associate { it.viewId to deps.views().observe(it.viewId).first() } } else emptyMap()
             loaded = ConfigData(settings, events, deps.dataSources().observeCalendarSources().first(), ledger, ddays, views, boards, habits, ledgerHolidays)
         }
         val data = loaded ?: run {
@@ -169,15 +192,14 @@ class WidgetConfigActivity : ComponentActivity() {
         var tabIndex by rememberSaveable { mutableIntStateOf(0) }
         val tab = tabs[tabIndex.coerceIn(tabs.indices)]
 
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(stringResource(R.string.widget_config_title), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.widget_config_preview), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+            ConfigTopBar()
             // 미리보기는 위에 고정하고 설정만 스크롤한다: 슬라이더를 만지며 바로 결과를 본다.
-            Preview(data, config, previewSize)
-            if (tabs.size > 1) ConfigTabRow(tabs, tab) { tabIndex = tabs.indexOf(it) }
+            PreviewCard { Preview(deps, data, config, previewSize) }
+            if (tabs.size > 1) ConfigTabRow(tabs, tab, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { tabIndex = tabs.indexOf(it) }
             key(tab) { // 탭을 바꾸면 위에서부터 보인다
                 Column(
-                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = 8.dp),
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when (tab) {
@@ -187,21 +209,67 @@ class WidgetConfigActivity : ComponentActivity() {
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { config = config.resetLook() }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.widget_config_reset)) }
-                Button(
-                    onClick = {
-                        scope.launch {
-                            deps.widgetConfigs().save(config)
-                            if (kind == ConfigKind.LAYOUT) deps.recipeClaims().consume() // 레시피로 시작했으면 저장한 지금 대기를 지운다(회전해도 저장 전에는 남는다)
-                            val glanceId = GlanceAppWidgetManager(this@WidgetConfigActivity).getGlanceIdBy(appWidgetId)
-                            // 통합 위젯(WG-11)도 월 미리보기·설정을 쓰고, 다시 그릴 때는 제 종류로 그린다.
-                            WidgetKinds.update(this@WidgetConfigActivity, glanceId)
-                            onSaved()
-                        }
-                    },
-                    modifier = Modifier.weight(2f),
-                ) { Text(stringResource(R.string.widget_config_save)) }
+            ConfigBottomBar(
+                // '모양 되돌리기'는 모양만 되돌리니 모양 탭에서만 보인다(다른 탭에서는 무엇이 되돌아가는지 보이지 않는다).
+                onReset = if (tab == ConfigTab.LOOK) ({ config = config.resetLook() }) else null,
+                onSave = {
+                    scope.launch {
+                        deps.widgetConfigs().save(config)
+                        if (kind == ConfigKind.LAYOUT) deps.recipeClaims().consume() // 레시피로 시작했으면 저장한 지금 대기를 지운다(회전해도 저장 전에는 남는다)
+                        val glanceId = GlanceAppWidgetManager(this@WidgetConfigActivity).getGlanceIdBy(appWidgetId)
+                        // 통합 위젯(WG-11)도 월 미리보기·설정을 쓰고, 다시 그릴 때는 제 종류로 그린다.
+                        WidgetKinds.update(this@WidgetConfigActivity, glanceId)
+                        onSaved()
+                    }
+                },
+            )
+        }
+    }
+
+    /** 위: 닫기(저장하지 않음 = 런처에 취소)와 '위젯 설정', 그 아래 어떤 위젯인지. */
+    @Composable
+    private fun ConfigTopBar() {
+        Row(
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = ::finish) { Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.widget_config_close)) }
+            Column(Modifier.padding(start = 4.dp)) {
+                Text(stringResource(R.string.widget_config_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                if (widgetLabel.isNotBlank()) {
+                    Text(widgetLabel.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+
+    /** 미리보기 자리: 홈 화면처럼 옅은 색 바탕 위에 위젯이 떠 있게 그린다. */
+    @Composable
+    private fun PreviewCard(content: @Composable () -> Unit) {
+        val backdrop = Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer))
+        Box(
+            Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(backdrop).padding(16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.clip(RoundedCornerShape(20.dp))) { content() }
+        }
+    }
+
+    /** 아래 고정: 저장(크게)과 모양 탭의 '모양 되돌리기'. 카드 색 바탕에 위쪽 그림자로 내용과 나눈다. */
+    @Composable
+    private fun ConfigBottomBar(onReset: (() -> Unit)?, onSave: () -> Unit) {
+        Surface(color = settingsCard, shadowElevation = 8.dp) {
+            Row(
+                Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (onReset != null) {
+                    TextButton(onClick = onReset, modifier = Modifier.heightIn(min = 52.dp)) { Text(stringResource(R.string.widget_config_reset)) }
+                }
+                Button(onClick = onSave, modifier = Modifier.weight(1f).heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) {
+                    Text(stringResource(R.string.widget_config_save), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
@@ -212,10 +280,11 @@ class WidgetConfigActivity : ComponentActivity() {
     @Composable
     private fun ContentSettings(data: ConfigData, config: WidgetConfig, onChange: (WidgetConfig) -> Unit) {
         TargetSettings(data, config, onChange)
-        if (tabbed) ConfigSection(stringResource(R.string.widget_config_tab_calendar))
+        if (tabbed) ConfigGroupLabel(stringResource(R.string.widget_config_tab_calendar))
         if (kind in CALENDAR_KINDS) {
-            ConfigSection(stringResource(R.string.widget_config_sources))
-            SourcePicker(data.sources, config.dataSourceIds) { onChange(config.copy(dataSourceIds = it)) }
+            ConfigCard(stringResource(R.string.widget_config_sources)) {
+                SourcePicker(data.sources, config.dataSourceIds) { onChange(config.copy(dataSourceIds = it)) }
+            }
         }
     }
 
@@ -225,18 +294,20 @@ class WidgetConfigActivity : ComponentActivity() {
     @Composable
     private fun LookSettings(data: ConfigData, config: WidgetConfig, onChange: (WidgetConfig) -> Unit) {
         if (tabbed) {
-            ConfigSection(stringResource(R.string.widget_config_tab_all))
+            ConfigGroupLabel(stringResource(R.string.widget_config_tab_all))
             ConfigNote(stringResource(R.string.widget_config_tab_all_note))
         }
         AppearanceSettings(config, onChange)
-        if (tabbed) ConfigSection(stringResource(R.string.widget_config_tab_calendar))
+        if (tabbed) ConfigGroupLabel(stringResource(R.string.widget_config_tab_calendar))
         CalendarSettings(data, config, onChange)
-        if (tabbed) ConfigSection(stringResource(R.string.widget_config_tab_ledger))
+        if (tabbed) ConfigGroupLabel(stringResource(R.string.widget_config_tab_ledger))
         // LD-06: 가계부 위젯·통합 위젯은 금액을 가릴 수 있다(●●●, 막대만).
         if (kind == ConfigKind.LEDGER || tabbed) {
-            SwitchRow(
-                stringResource(R.string.widget_config_hide_amounts), config.hideAmounts, note = stringResource(R.string.widget_config_hide_amounts_note),
-            ) { onChange(config.copy(hideAmounts = it)) }
+            ConfigCard {
+                SwitchRow(
+                    stringResource(R.string.widget_config_hide_amounts), config.hideAmounts, note = stringResource(R.string.widget_config_hide_amounts_note),
+                ) { onChange(config.copy(hideAmounts = it)) }
+            }
         }
     }
 
@@ -244,70 +315,85 @@ class WidgetConfigActivity : ComponentActivity() {
     @Composable
     private fun TargetSettings(data: ConfigData, config: WidgetConfig, onChange: (WidgetConfig) -> Unit) {
         if (kind == ConfigKind.DDAY) {
-            ConfigSection(stringResource(R.string.widget_config_dday))
-            Row(Modifier.selectableRow(config.ddayPageId == null) { onChange(config.copy(ddayPageId = null)) }, verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(selected = config.ddayPageId == null, onClick = null)
-                Text(stringResource(R.string.widget_config_dday_nearest))
-            }
-            data.ddays.forEach { dday ->
-                Row(Modifier.selectableRow(config.ddayPageId == dday.pageId) { onChange(config.copy(ddayPageId = dday.pageId)) }, verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = config.ddayPageId == dday.pageId, onClick = null)
-                    dday.label?.let { Text(it.text, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp)) }
-                    Text(dday.title.orEmpty())
+            ConfigCard(stringResource(R.string.widget_config_dday)) {
+                Row(Modifier.selectableRow(config.ddayPageId == null) { onChange(config.copy(ddayPageId = null)) }, verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = config.ddayPageId == null, onClick = null)
+                    Text(stringResource(R.string.widget_config_dday_nearest))
                 }
+                data.ddays.forEach { dday ->
+                    Row(Modifier.selectableRow(config.ddayPageId == dday.pageId) { onChange(config.copy(ddayPageId = dday.pageId)) }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = config.ddayPageId == dday.pageId, onClick = null)
+                        dday.label?.let { Text(it.text, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp)) }
+                        Text(dday.title.orEmpty())
+                    }
+                }
+                if (data.ddays.isEmpty()) ConfigNote(stringResource(R.string.widget_config_dday_none))
             }
-            if (data.ddays.isEmpty()) ConfigNote(stringResource(R.string.widget_config_dday_none))
         }
         if (kind == ConfigKind.VIEW || kind == ConfigKind.BOOK) {
-            ConfigSection(stringResource(R.string.widget_config_view))
-            data.views.forEach { view ->
-                RadioRow(view.name.ifBlank { stringResource(R.string.widget_config_view_untitled) }, config.viewId == view.viewId) { onChange(config.copy(viewId = view.viewId)) }
+            // 보기를 고르지 않은 위젯은 위젯처럼 기본 보기(책 위젯은 갤러리 먼저)를 고른 것으로 보인다(AX-09).
+            val shown = config.viewId ?: defaultViewOf(data)
+            ConfigCard(stringResource(R.string.widget_config_view)) {
+                data.views.forEach { view ->
+                    RadioRow(view.name.ifBlank { stringResource(R.string.widget_config_view_untitled) }, shown == view.viewId) { onChange(config.copy(viewId = view.viewId)) }
+                }
+                if (data.views.isEmpty()) ConfigNote(stringResource(R.string.widget_config_view_none))
             }
-            if (data.views.isEmpty()) ConfigNote(stringResource(R.string.widget_config_view_none))
         }
         if (kind == ConfigKind.LAYOUT) LayoutSettings(data.views, config, onChange)
+    }
+
+    /** 위젯이 보기를 고르지 않았을 때 그리는 보기([defaultViewId]와 같은 규칙). */
+    private fun defaultViewOf(data: ConfigData): String? {
+        val prefer = if (kind == ConfigKind.BOOK) "gallery" else null
+        return (data.views.firstOrNull { prefer != null && it.viewType == prefer } ?: data.views.firstOrNull())?.viewId
     }
 
     /** 일정 위젯 전용: 칸당 줄 수·줄 간격(월간·3일), 머리 날씨(월간·달력 + 일정, WX-04·05), 완료 숨김. */
     @Composable
     private fun CalendarSettings(data: ConfigData, config: WidgetConfig, onChange: (WidgetConfig) -> Unit) {
         if (kind == ConfigKind.MONTH || kind == ConfigKind.THREE_DAY) {
-            ConfigSection(stringResource(R.string.widget_config_lanes))
-            ChoiceChips(
-                WidgetConfig.MAX_PER_CELL_RANGE.map { it to if (it == 0) R.string.widget_config_lanes_auto else null },
-                config.maxPerCell,
-            ) { onChange(config.copy(maxPerCell = it)) }
-
-            ConfigSection(stringResource(R.string.widget_config_spacing))
-            ChoiceChips(
-                listOf(
-                    LineSpacing.COMPACT to R.string.widget_config_spacing_compact,
-                    LineSpacing.NORMAL to R.string.widget_config_spacing_normal,
-                    LineSpacing.WIDE to R.string.widget_config_spacing_wide,
-                ),
-                config.lineSpacing,
-            ) { onChange(config.copy(lineSpacing = it)) }
-        }
-        // 날씨가 보이는 설정 화면이라 출처를 둔다.
-        if (kind == ConfigKind.MONTH || kind == ConfigKind.SPLIT || kind == ConfigKind.THREE_DAY) {
-            // 3일 위젯은 머리가 아니라 날짜마다 붙인다.
-            val days = kind == ConfigKind.THREE_DAY
-            val note = when {
-                !data.settings.weatherEnabled -> R.string.widget_config_weather_off
-                days -> R.string.widget_config_weather_days_note
-                else -> R.string.widget_config_weather_note
+            ConfigCard(stringResource(R.string.widget_config_lanes)) {
+                ChoiceChips(
+                    WidgetConfig.MAX_PER_CELL_RANGE.map { it to if (it == 0) R.string.widget_config_lanes_auto else null },
+                    config.maxPerCell,
+                    segmented = true,
+                ) { onChange(config.copy(maxPerCell = it)) }
+                ConfigSection(stringResource(R.string.widget_config_spacing))
+                ChoiceChips(
+                    listOf(
+                        LineSpacing.COMPACT to R.string.widget_config_spacing_compact,
+                        LineSpacing.NORMAL to R.string.widget_config_spacing_normal,
+                        LineSpacing.WIDE to R.string.widget_config_spacing_wide,
+                    ),
+                    config.lineSpacing,
+                    segmented = true,
+                ) { onChange(config.copy(lineSpacing = it)) }
             }
-            SwitchRow(
-                stringResource(if (days) R.string.widget_config_weather_days else R.string.widget_config_weather), config.showWeather,
-                note = stringResource(note),
-            ) { onChange(config.copy(showWeather = it)) }
-            if (config.showWeather) WeatherAttribution()
         }
-        if (kind in CALENDAR_KINDS) SwitchRow(stringResource(R.string.widget_config_hide_done), config.hideDone) { onChange(config.copy(hideDone = it)) }
+        if (kind !in CALENDAR_KINDS) return
+        ConfigCard {
+            // 날씨가 보이는 설정 화면이라 출처를 둔다.
+            if (kind == ConfigKind.MONTH || kind == ConfigKind.SPLIT || kind == ConfigKind.THREE_DAY) {
+                // 3일 위젯은 머리가 아니라 날짜마다 붙인다.
+                val days = kind == ConfigKind.THREE_DAY
+                val note = when {
+                    !data.settings.weatherEnabled -> R.string.widget_config_weather_off
+                    days -> R.string.widget_config_weather_days_note
+                    else -> R.string.widget_config_weather_note
+                }
+                SwitchRow(
+                    stringResource(if (days) R.string.widget_config_weather_days else R.string.widget_config_weather), config.showWeather,
+                    note = stringResource(note),
+                ) { onChange(config.copy(showWeather = it)) }
+                if (config.showWeather) WeatherAttribution()
+            }
+            SwitchRow(stringResource(R.string.widget_config_hide_done), config.hideDone) { onChange(config.copy(hideDone = it)) }
+        }
     }
 
     @Composable
-    private fun Preview(data: ConfigData, config: WidgetConfig, size: DpSize) {
+    private fun Preview(deps: WidgetDependencies, data: ConfigData, config: WidgetConfig, size: DpSize) {
         var views by remember { mutableStateOf<RemoteViews?>(null) }
         LaunchedEffect(config) {
             val today = LocalDate.now(APP_ZONE)
@@ -352,7 +438,16 @@ class WidgetConfigActivity : ComponentActivity() {
                     staticRemoteViews(this@WidgetConfigActivity, size) { LedgerWidgetContent(LedgerWidgetState(board, config, holidays = data.ledgerHolidays)) }
                 }
                 ConfigKind.VIEW -> {
-                    val state = WidgetPreviews.viewState().copy(config = config.copy(viewId = "preview"))
+                    // 고른 보기(없으면 기본 보기)의 실제 행·표지로 그린다. 행을 아직 못 받았으면 예시다.
+                    val viewId = config.viewId ?: defaultViewOf(data)
+                    val board = viewId?.let { data.boards[it] }
+                    val state = if (board == null) {
+                        WidgetPreviews.viewState().copy(config = config.copy(viewId = "preview"))
+                    } else {
+                        val shown = config.copy(viewId = viewId)
+                        val calendar = if (board.needsCalendarInfo()) CalendarSession.load(deps, shown) else CalendarInfo()
+                        ViewWidgetState(board, shown, System.currentTimeMillis(), calendar, CoverSession.load(deps, listOf(board)))
+                    }
                     staticRemoteViews(this@WidgetConfigActivity, size) { ViewWidgetContent(state, staticRows = true) }
                 }
                 ConfigKind.LAYOUT -> {
@@ -360,7 +455,14 @@ class WidgetConfigActivity : ComponentActivity() {
                     staticRemoteViews(this@WidgetConfigActivity, size) { LayoutWidgetContent(state, staticRows = true) }
                 }
                 ConfigKind.BOOK -> {
-                    val state = WidgetPreviews.bookState().copy(config = config.copy(viewId = "preview"))
+                    val viewId = config.viewId ?: defaultViewOf(data)
+                    val board = viewId?.let { data.boards[it] }
+                    val state = if (board == null) {
+                        WidgetPreviews.bookState().copy(config = config.copy(viewId = "preview"))
+                    } else {
+                        val covers = withContext(Dispatchers.IO) { Covers.load(deps.covers(), board.rows) } // 표지 파일 읽기는 IO에서(StrictMode)
+                        BookWidgetState(board, config.copy(viewId = viewId), covers, System.currentTimeMillis())
+                    }
                     staticRemoteViews(this@WidgetConfigActivity, size) { BookWidgetContent(state) }
                 }
                 ConfigKind.HABIT -> {

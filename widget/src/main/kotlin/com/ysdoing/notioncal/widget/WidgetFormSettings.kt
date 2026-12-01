@@ -38,15 +38,15 @@ internal fun formRows(form: InputForm, columns: List<ViewColumn>): List<FormRow>
 internal fun InputFormSettings(viewIds: List<String>, data: ConfigData, config: WidgetConfig, onChange: (WidgetConfig) -> Unit) {
     if (viewIds.isEmpty()) return
     val forms = remember(config.formJson) { InputForms.parse(config.formJson) }
-    ConfigSection(stringResource(R.string.widget_config_form))
-    ConfigNote(stringResource(R.string.widget_config_form_note))
-    viewIds.forEach { viewId -> ViewFormEditor(viewId, data.views.firstOrNull { it.viewId == viewId }, forms[viewId], config, onChange) }
+    ConfigCard(stringResource(R.string.widget_config_form), stringResource(R.string.widget_config_form_note)) {
+        viewIds.forEach { viewId -> ViewFormEditor(viewId, data.views.firstOrNull { it.viewId == viewId }, forms[viewId], config, onChange) }
+    }
 }
 
 @Composable
 private fun ViewFormEditor(viewId: String, view: ViewSnapshotEntity?, stored: InputForm?, config: WidgetConfig, onChange: (WidgetConfig) -> Unit) {
     val name = view?.name?.ifBlank { stringResource(R.string.widget_config_view_untitled) } ?: stringResource(R.string.layout_config_gone)
-    Text(name, fontWeight = FontWeight.Bold)
+    ConfigSection(name)
     // 속성은 보기 행을 읽지 않고 등록한 보기의 쓰기 정보에서 얻는다(안 보이는 도우미 열은 빠진다).
     val columns = remember(view?.columnInfo, view?.columns) { view?.formColumns().orEmpty() }
     val hasDate = columns.any { it.type == "date" }

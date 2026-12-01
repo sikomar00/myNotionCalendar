@@ -21,6 +21,7 @@ dependencies {
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.compose.material.icons.core) // 설정 화면 닫기 아이콘
     implementation(libs.androidx.lifecycle.runtime.compose)
 
     testImplementation(libs.junit4)
