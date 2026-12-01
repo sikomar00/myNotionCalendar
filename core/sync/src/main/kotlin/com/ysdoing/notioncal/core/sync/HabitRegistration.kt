@@ -68,19 +68,27 @@ object HabitSuggester {
     private fun DataSourceDto.options(type: String) =
         properties.values.filter { it.type == type }.map { PropertyOption(it.id, it.name, it.type) }.sortedBy { it.name }
 
-    /** 제목·날짜·relation이 모두 있어야 기록 DB로 쓸 수 있다. */
+    /**
+     * 기록 날짜로 쓸 날짜 속성. '시작일'처럼 🌱 습관 쪽 프리셋 이름인 날짜는 기록 날짜가 아니다
+     * (🌱 습관도 '시작일' 날짜와 '기록' relation이 있어, 이걸 집으면 습관 목록을 기록 DB로 잘못 등록한다 — 실기기에서 겪음).
+     */
+    private fun logDate(schema: DataSourceDto): PropertyOption? {
+        val dates = schema.options("date")
+        return dates.byPreset(logDatePreset) ?: dates.firstOrNull { date -> startPreset.none { it.equals(date.name, ignoreCase = true) } }
+    }
+
+    /** 제목·기록 날짜·relation이 모두 있어야 기록 DB로 쓸 수 있다. */
     fun suggestLog(schema: DataSourceDto): HabitLogChoice? {
         val title = schema.options("title").firstOrNull() ?: return null
-        val dates = schema.options("date")
-        val date = dates.byPreset(logDatePreset) ?: dates.firstOrNull() ?: return null
+        val date = logDate(schema) ?: return null
         val relations = schema.options("relation")
         val link = relations.byPreset(linkPreset) ?: relations.firstOrNull() ?: return null
         return HabitLogChoice(title.id, date.id, link.id)
     }
 
-    /** 날짜가 없고 relation이 있다: 🌱 습관 쪽 링크를 넣은 것으로 보고 ✅ 습관 기록 링크를 넣으라고 안내한다. */
+    /** 기록 날짜가 없고(없거나 '시작일'뿐) relation이 있다: 🌱 습관 쪽을 고른 것으로 보고 ✅ 습관 기록을 고르라고 안내한다. */
     fun looksLikeHabitDatabase(schema: DataSourceDto): Boolean =
-        schema.options("date").isEmpty() && schema.options("relation").isNotEmpty()
+        logDate(schema) == null && schema.options("relation").isNotEmpty()
 
     fun relationTarget(schema: DataSourceDto, linkPropId: String): RelationSchemaDto? =
         schema.properties.values.firstOrNull { it.id == linkPropId && it.type == "relation" }?.relation?.takeIf { it.dataSourceId != null }

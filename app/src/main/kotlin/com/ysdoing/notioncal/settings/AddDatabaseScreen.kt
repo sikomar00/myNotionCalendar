@@ -175,6 +175,10 @@ fun AddDatabaseRoute(
                 if (inspection.logSuggestion != null) add(AddKind.HABIT_LOG to R.string.add_db_kind_habit_log)
                 if (inspection.ledgerSuggestion != null) add(AddKind.LEDGER to R.string.add_db_kind_ledger)
             }
+            // HB-01: 🌱 습관에도 '시작일' 날짜가 있어 달력으로는 놓을 수 있다. 습관으로 쓰려면 ✅ 습관 기록을 골라야 한다고 알린다.
+            if (inspection.looksLikeHabitDatabase) {
+                Text(stringResource(R.string.add_db_habit_link_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            }
             // LD-01: 금액처럼 보이는 속성이 number가 아니면 가계부로 등록할 수 없는 이유를 보인다.
             inspection.ledgerProblem?.let { problem ->
                 val reason = when (problem) {

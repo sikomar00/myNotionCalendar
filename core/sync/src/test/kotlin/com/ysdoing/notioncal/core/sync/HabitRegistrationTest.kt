@@ -35,6 +35,20 @@ class HabitRegistrationTest {
     }
 
     @Test
+    fun theHabitListWithAStartDateIsNotTakenForTheLog() {
+        // 🌱 습관(프리셋)에도 '시작일' 날짜와 '기록' relation이 있다. 이걸 기록 DB로 추천하면 습관·기록이 뒤바뀌어 등록된다.
+        assertNull(HabitSuggester.suggestLog(notion.habitSchema))
+        assertEquals(true, HabitSuggester.looksLikeHabitDatabase(notion.habitSchema))
+        // 기록 DB의 날짜 이름이 프리셋과 달라도(시작일만 아니면) 기록 날짜로 쓴다.
+        val renamedDate = schema(
+            """{"id":"l","properties":{"이름":{"id":"title","name":"이름","type":"title"},
+               "완료일":{"id":"dOnE","name":"완료일","type":"date"},
+               "습관":{"id":"rEl","name":"습관","type":"relation","relation":{"data_source_id":"h"}}}}""",
+        )
+        assertEquals(HabitLogChoice("title", "dOnE", "rEl"), HabitSuggester.suggestLog(renamedDate))
+    }
+
+    @Test
     fun habitPresetMatchesPropertyNamesAndTypes() {
         assertEquals(
             HabitChoice(titlePropId = "title", emoji = "eMoJ", weeklyTarget = "gOaL", active = "aCtV", startDate = "sTrT", sortOrder = "oRdR"),

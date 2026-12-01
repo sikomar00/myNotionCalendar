@@ -262,7 +262,7 @@
     <string name="add_db_habit_no_title">🌱 습관 데이터베이스에 제목 속성이 없어요.</string>
     <string name="add_db_habit_not_shared">🌱 습관 데이터베이스를 읽지 못했어요. 노션에서 🌱 습관 페이지의 ••• → 연결 추가로 이 연결을 추가해 주세요.</string>
     <string name="add_db_habit_no_relation">다른 데이터베이스를 가리키는 관계형 속성을 골라 주세요.</string>
-    <string name="add_db_habit_link_hint">🌱 습관 데이터베이스라면 ✅ 습관 기록 데이터베이스 링크를 넣어 주세요. 두 데이터베이스를 함께 등록해요.</string>
+    <string name="add_db_habit_link_hint">🌱 습관 목록 데이터베이스 같아요. 습관으로 쓰려면 ✅ 습관 기록 데이터베이스를 골라 주세요. 두 데이터베이스를 함께 등록해요.</string>
     <string name="add_db_register_habit">습관으로 등록하기</string>
     <string name="add_db_kind_lost">등록한 종류에 쓸 속성을 노션에서 찾지 못했어요. 노션에서 필요한 속성(날짜·연결, 금액·타입)의 이름과 종류를 확인하고 \'속성 연결\'로 다시 골라 주세요. 🌱 습관·예산·카테고리는 짝인 습관 기록·거래내역에서 연결해요.</string>
     <string name="add_db_kind_locked">이미 다른 종류로 등록돼 있어요. 종류를 바꾸려면 설정에서 등록을 지운 뒤 다시 추가해 주세요.</string>
