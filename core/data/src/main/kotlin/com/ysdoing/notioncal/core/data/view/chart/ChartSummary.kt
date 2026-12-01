@@ -5,7 +5,7 @@ package com.ysdoing.notioncal.core.data.view.chart
  * 도넛은 비율('개수 비율: 식비 42%, 교통 21%'), number는 '합계 금액 1,234'. 행을 일부만 받았으면 그 사실도 붙인다.
  */
 object ChartSummary {
-    const val EMPTY = "표시할 데이터가 없습니다"
+    const val EMPTY = "보여 줄 데이터가 없어요"
     private const val MAX_NAMED = 5
 
     fun sentence(result: ChartResult): String {

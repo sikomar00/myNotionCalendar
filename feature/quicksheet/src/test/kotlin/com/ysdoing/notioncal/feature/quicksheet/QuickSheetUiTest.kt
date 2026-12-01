@@ -122,9 +122,9 @@ class QuickSheetUiTest {
         var saved: EventChange? = null
         val item = EditableEvent(event("p1", "@공유 안 된 페이지 DS6PJS"), null, emptyList(), "Calendar", titleHasMention = true)
         compose.setContent { MaterialTheme { EventEditorForm(item, onSave = { saved = it }, onDelete = {}) } }
-        compose.onNodeWithText("노션 페이지 언급(@)이 든 제목입니다. 제목을 바꾸면 언급이 일반 글자로 바뀝니다.").assertExists()
+        compose.onNodeWithText("노션 페이지 언급(@)이 든 제목이에요. 제목을 바꾸면 언급이 일반 글자로 바뀌어요.").assertExists()
         compose.onNodeWithText("완료").performClick()
-        compose.onNodeWithText("저장").performClick()
+        compose.onNodeWithText("저장하기").performClick()
         assertEquals(EventChange(done = true), saved)
     }
 
@@ -147,7 +147,7 @@ class QuickSheetUiTest {
         compose.setContent { MaterialTheme { EventEditorForm(item, onSave = { saved = it }, onDelete = {}) } }
 
         compose.onNodeWithText("영어 스터디").performTextReplacement("영어 회화")
-        compose.onNodeWithText("저장").performClick()
+        compose.onNodeWithText("저장하기").performClick()
 
         assertEquals(EventChange(title = "영어 회화"), saved)
     }
@@ -171,7 +171,7 @@ class QuickSheetUiTest {
         compose.onNodeWithText("2nd").performClick()
         compose.onNodeWithText("Cost").assertExists()
         compose.onAllNodes(hasSetTextAction())[1].performTextInput("12.5") // 0: 제목, 1: Cost, 2: URL
-        compose.onNodeWithText("저장").performClick()
+        compose.onNodeWithText("저장하기").performClick()
         assertEquals(
             EventChange(props = mapOf("pRi" to PropValue(optionIds = listOf("o2")), "cOs" to PropValue(number = 12.5))),
             saved,
@@ -184,7 +184,7 @@ class QuickSheetUiTest {
         compose.setContent { MaterialTheme { EventEditorForm(extraItem, onSave = { saved = it }, onDelete = {}) } }
         compose.onNodeWithText("회사").performClick() // 추가
         compose.onNodeWithText("1st").performClick() // select는 다시 누르면 비운다
-        compose.onNodeWithText("저장").performClick()
+        compose.onNodeWithText("저장하기").performClick()
         assertEquals(PropValue(optionIds = listOf("t1", "t2")), saved!!.props!!["tAg"])
         assertEquals(PropValue(optionIds = emptyList()), saved!!.props!!["pRi"])
     }
@@ -201,7 +201,7 @@ class QuickSheetUiTest {
         val item = EditableEvent(event("p1", "영어 스터디"), null, emptyList(), "Calendar")
         compose.setContent { MaterialTheme { EventEditorForm(item, onSave = { saved = it }, onDelete = {}) } }
         compose.onNodeWithText("완료").performClick() // 줄 전체가 토글이라 글자를 눌러도 체크된다
-        compose.onNodeWithText("저장").performClick()
+        compose.onNodeWithText("저장하기").performClick()
         assertEquals(true, saved!!.done)
         assertNull(saved!!.title)
         assertNull(saved!!.date)
@@ -243,7 +243,7 @@ class QuickSheetUiTest {
         compose.setContent { MaterialTheme { EventEditorForm(extraItem, onSave = { saved = it }, onDelete = {}) } }
         compose.onNodeWithText("Cost").performTextInput("5")
         compose.onNodeWithText("URL").performTextInput("https://a.example")
-        compose.onNodeWithText("저장").performClick()
+        compose.onNodeWithText("저장하기").performClick()
         assertEquals(setOf("cOs", "uRl"), saved!!.props!!.keys)
     }
 
@@ -255,7 +255,7 @@ class QuickSheetUiTest {
         compose.setContent {
             MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { EventEditorForm(item, onSave = {}, onDelete = {}) } }
         }
-        listOf("저장", "노션에서 열기", "삭제").forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+        listOf("저장하기", "노션에서 열기", "지우기").forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
     }
 
     @Test
@@ -288,7 +288,7 @@ class QuickSheetUiTest {
 
         restoration.emulateSavedInstanceStateRestore()
 
-        compose.onNodeWithText("저장").performClick()
+        compose.onNodeWithText("저장하기").performClick()
         assertEquals(dateValueOf(day, null), saved!!.date)
     }
 

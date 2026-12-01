@@ -83,7 +83,7 @@ class ViewRowEditorTest {
         show()
         assertTrue("시트 머리에 행 제목이 없다", compose.onAllNodesWithText("첫째").fetchSemanticsNodes().isNotEmpty())
         listOf("이름", "상태", "점수", "끝남", "쪽수", "메모", "태그", "날짜", "링크").forEach { assertTrue("$it 속성이 없다", compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty()) }
-        compose.onNodeWithText("노션이 계산하는 값입니다").assertExists() // 수식은 잠금 + 이유(ED-02)
+        compose.onNodeWithText("노션이 계산하는 값이에요").assertExists() // 수식은 잠금 + 이유(ED-02)
         compose.onNodeWithContentDescription("읽기 전용").assertExists()
         compose.onNodeWithText("7", useUnmergedTree = true).assertExists() // 잠긴 값도 보여 준다
     }
@@ -91,12 +91,12 @@ class ViewRowEditorTest {
     @Test
     fun savingSendsOnlyTheChangedProperties() {
         show()
-        compose.onNodeWithText("저장").assertIsNotEnabled() // 바뀐 것이 없으면 저장할 것이 없다
+        compose.onNodeWithText("저장하기").assertIsNotEnabled() // 바뀐 것이 없으면 저장할 것이 없다
         compose.onNodeWithText("이름").performTextClearance()
         compose.onNodeWithText("이름").performTextInput("둘째")
         compose.onNodeWithText("끝남").performClick()
         compose.onNodeWithText("완료").performClick() // 상태 옵션 칩
-        compose.onNodeWithText("저장").performScrollTo().assertIsEnabled().performClick()
+        compose.onNodeWithText("저장하기").performScrollTo().assertIsEnabled().performClick()
         assertEquals(
             listOf(mapOf("t" to JsonPrimitive("둘째"), "dn" to JsonPrimitive(true), "st" to JsonPrimitive("o2"))),
             saved,
@@ -109,7 +109,7 @@ class ViewRowEditorTest {
         // Phase 12c: 종일 스위치를 끄면 기본 9~10시(서울)의 시간 일정이 되고, 날짜는 그대로다
         show()
         compose.onNodeWithText("종일").performScrollTo().performClick()
-        compose.onNodeWithText("저장").performScrollTo().assertIsEnabled().performClick()
+        compose.onNodeWithText("저장하기").performScrollTo().assertIsEnabled().performClick()
         val date = saved.single().getValue("dt") as JsonObject
         assertEquals(JsonPrimitive("2026-11-04T09:00:00.000+09:00"), date["start"])
         assertEquals(JsonPrimitive("2026-11-04T10:00:00.000+09:00"), date["end"])
@@ -120,15 +120,15 @@ class ViewRowEditorTest {
         show()
         compose.onNodeWithText("쪽수").performTextClearance()
         compose.onNodeWithText("쪽수").performTextInput("12쪽")
-        compose.onNodeWithText("숫자만 넣으세요").assertExists()
-        compose.onNodeWithText("저장").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("숫자만 넣어 주세요").assertExists()
+        compose.onNodeWithText("저장하기").performScrollTo().assertIsNotEnabled()
     }
 
     @Test
     fun clearingANumberSavesAnEmptyValue() {
         show()
         compose.onNodeWithText("쪽수").performTextClearance()
-        compose.onNodeWithText("저장").performScrollTo().performClick()
+        compose.onNodeWithText("저장하기").performScrollTo().performClick()
         assertEquals(listOf(mapOf<String, JsonElement>("pg" to JsonNull)), saved)
     }
 
@@ -137,8 +137,8 @@ class ViewRowEditorTest {
         saveResult = false
         show()
         compose.onNodeWithText("메모").performTextInput("!")
-        compose.onNodeWithText("저장").performScrollTo().performClick()
-        compose.onNodeWithText("저장하지 못했습니다. 다시 시도하세요").assertExists()
+        compose.onNodeWithText("저장하기").performScrollTo().performClick()
+        compose.onNodeWithText("저장하지 못했어요. 다시 해 주세요").assertExists()
         assertEquals(0, closed)
     }
 
@@ -147,7 +147,7 @@ class ViewRowEditorTest {
         show()
         compose.onNodeWithText("새 옵션 이름").performTextInput("새 태그")
         compose.onNodeWithText("추가").performClick()
-        compose.onNodeWithText("저장").performScrollTo().performClick()
+        compose.onNodeWithText("저장하기").performScrollTo().performClick()
         val tg = saved.single().getValue("tg") as JsonArray
         assertEquals(JsonPrimitive("a"), tg[0]) // 이미 고른 옵션은 그대로
         assertEquals("새 태그", ((tg[1] as JsonObject)["name"] as JsonPrimitive).content)
@@ -162,9 +162,9 @@ class ViewRowEditorTest {
         }
         current = row.copy(typed = row.typed + ("st" to JsonPrimitive("o2")))
         compose.waitForIdle()
-        compose.onNodeWithText("저장").performScrollTo().assertIsNotEnabled() // 아무것도 안 건드렸다
+        compose.onNodeWithText("저장하기").performScrollTo().assertIsNotEnabled() // 아무것도 안 건드렸다
         compose.onNodeWithText("메모").performTextInput("!")
-        compose.onNodeWithText("저장").performScrollTo().performClick()
+        compose.onNodeWithText("저장하기").performScrollTo().performClick()
         assertEquals(listOf(setOf("tx")), saved.map { it.keys })
     }
 
@@ -173,7 +173,7 @@ class ViewRowEditorTest {
         // 노션은 다중 선택 옵션 이름에 쉼표를 허용하지 않는다(보내면 400으로 거부되어 태그가 조용히 사라진다).
         show()
         compose.onNodeWithText("새 옵션 이름").performTextInput("a,b")
-        compose.onNodeWithText("쉼표(,)는 쓸 수 없습니다").assertExists()
+        compose.onNodeWithText("쉼표(,)는 쓸 수 없어요").assertExists()
         compose.onNodeWithText("추가").assertIsNotEnabled()
     }
 
@@ -182,8 +182,8 @@ class ViewRowEditorTest {
         show()
         compose.onNodeWithText("쪽수").performTextClearance()
         compose.onNodeWithText("쪽수").performTextInput("NaN")
-        compose.onNodeWithText("숫자만 넣으세요").assertExists()
-        compose.onNodeWithText("저장").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("숫자만 넣어 주세요").assertExists()
+        compose.onNodeWithText("저장하기").performScrollTo().assertIsNotEnabled()
     }
 
     @Test
@@ -191,7 +191,7 @@ class ViewRowEditorTest {
         show()
         compose.onNodeWithText("나").performClick()
         compose.onNodeWithText("가").performClick()
-        compose.onNodeWithText("저장").performScrollTo().performClick()
+        compose.onNodeWithText("저장하기").performScrollTo().performClick()
         assertEquals(JsonArray(listOf(JsonPrimitive("b"))), saved.single()["tg"])
     }
 
@@ -199,7 +199,7 @@ class ViewRowEditorTest {
     fun theDateCanBeCleared() {
         show()
         compose.onNodeWithText("날짜 지우기").performScrollTo().performClick()
-        compose.onNodeWithText("저장").performScrollTo().performClick()
+        compose.onNodeWithText("저장하기").performScrollTo().performClick()
         assertEquals(listOf(mapOf<String, JsonElement>("dt" to JsonNull)), saved)
     }
 
@@ -213,10 +213,10 @@ class ViewRowEditorTest {
     @Test
     fun trashAsksFirstAndThenSendsTheRowToTheTrash() {
         show()
-        compose.onNodeWithText("삭제").performScrollTo().performClick()
+        compose.onNodeWithText("지우기").performScrollTo().performClick()
         compose.onNodeWithText("휴지통으로 보낼까요?").assertExists()
         assertEquals(0, trashed)
-        compose.onAllNodesWithText("삭제").onLast().performClick() // 확인 대화상자 쪽
+        compose.onAllNodesWithText("지우기").onLast().performClick() // 확인 대화상자 쪽
         assertEquals(1, trashed)
         assertEquals(1, closed)
     }
@@ -224,8 +224,8 @@ class ViewRowEditorTest {
     @Test
     fun cancellingTheTrashDialogKeepsTheRow() {
         show()
-        compose.onNodeWithText("삭제").performScrollTo().performClick()
-        compose.onNodeWithText("취소").performClick()
+        compose.onNodeWithText("지우기").performScrollTo().performClick()
+        compose.onNodeWithText("닫기").performClick()
         assertEquals(0, trashed)
     }
 
@@ -234,6 +234,6 @@ class ViewRowEditorTest {
     fun theThreeButtonsAreReachableAtTheLargestFont() {
         // UX-04: 글꼴 2.0에서도 저장·노션에서 열기·휴지통이 잘리지 않고 닿는다(저장은 폭 전체, 나머지는 아래 줄에서 줄바꿈).
         show()
-        listOf("저장", "노션에서 열기", "삭제").forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+        listOf("저장하기", "노션에서 열기", "지우기").forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
     }
 }

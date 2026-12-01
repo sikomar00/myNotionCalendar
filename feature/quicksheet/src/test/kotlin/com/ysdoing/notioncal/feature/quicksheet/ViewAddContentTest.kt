@@ -103,7 +103,7 @@ class ViewAddContentTest {
     @Test
     fun cancelClosesWithoutSaving() {
         show()
-        compose.onNodeWithText("취소").performClick()
+        compose.onNodeWithText("닫기").performClick()
         assertEquals(1, cancelled)
         assertEquals(emptyList<Pair<String, LocalDate?>>(), saved)
     }
@@ -119,7 +119,7 @@ class ViewAddContentTest {
     @Test
     fun explainsAndBlocksWhenTheViewCannotCreateItems() {
         showWith(canAdd = false)
-        compose.onNodeWithText("이 보기에서는 새 항목을 만들 수 없습니다. 위젯을 새로고침한 뒤 다시 시도하세요").assertExists()
+        compose.onNodeWithText("이 보기에서는 새 항목을 만들 수 없어요. 위젯을 새로고침한 뒤 다시 해 주세요").assertExists()
         compose.onNodeWithText("제목").performTextInput("장보기")
         compose.onNodeWithText("추가").assertIsNotEnabled()
     }
@@ -135,6 +135,6 @@ class ViewAddContentTest {
     @Test
     fun saysWhenSavingFailed() {
         showWith(failed = true)
-        compose.onNodeWithText("추가하지 못했습니다. 보기가 지워졌거나 아직 받지 못했습니다").assertExists()
+        compose.onNodeWithText("추가하지 못했어요. 보기가 지워졌거나 아직 받지 못했어요").assertExists()
     }
 }

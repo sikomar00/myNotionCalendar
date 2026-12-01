@@ -64,11 +64,11 @@ class DdayScreenTest {
         compose.setContent {
             MaterialTheme { DdayScreen(state, DdayActions(onPin = { pinned += it }, onDismissNotice = { dismissed++ })) }
         }
-        compose.onNodeWithText("고정한 디데이가 없습니다. 일정 편집 시트에서 '디데이로 고정'을 누르거나 아래에서 일정을 찾아 고정하세요.").assertExists()
+        compose.onNodeWithText("아래에서 일정을 찾아 디데이로 고정해 보세요. 일정 편집 시트의 '디데이로 고정'으로도 할 수 있어요.").assertExists()
         compose.onNodeWithText("고정").performClick()
         assertEquals(listOf("wedding"), pinned)
-        compose.onNodeWithText("노션에서 지워져 고정을 풀었습니다: 회식").assertExists()
-        compose.onNodeWithText("확인").performClick()
+        compose.onNodeWithText("노션에서 지워져 고정을 풀었어요: 회식").assertExists()
+        compose.onNodeWithText("닫기").performClick()
         assertEquals(1, dismissed)
     }
 }

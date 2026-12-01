@@ -167,7 +167,7 @@ class LedgerWidgetTest {
         setContext(context)
         setAppWidgetSize(LARGE)
         provideComposable { LedgerWidgetContent(LedgerWidgetState(board().copy(registered = false), WidgetConfig(1)), systemFontScale = 1f) }
-        onNode(hasTextEqualTo("등록한 가계부가 없습니다")).assertExists()
+        onNode(hasTextEqualTo("가계부를 가져오면 지출이 보여요")).assertExists()
         onNode(hasTestTag("ledgerEmpty")).assert(hasStartActivityClickAction(ledgerTabIntent(context)))
         onAllNodes(hasTestTag("ledgerDay")).assertCountEquals(0)
         onAllNodes(hasTestTag("ledgerAdd")).assertCountEquals(0)

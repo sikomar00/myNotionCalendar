@@ -51,17 +51,17 @@ class ViewAddPresetOnlyTest {
     @Test
     fun theSheetOnlyOffersToSaveThePreset() {
         show()
-        compose.onNodeWithText("프리셋 만들기").assertExists()
+        compose.onNodeWithText("빠른 추가 만들기").assertExists()
         compose.onNodeWithText("추가").assertDoesNotExist()
         compose.onNodeWithText("오늘").assertDoesNotExist() // 날짜 칩 없음
-        compose.onNodeWithText("프리셋으로 저장").assertExists()
+        compose.onNodeWithText("빠른 추가로 저장").assertExists()
     }
 
     @Test
     fun savingStoresTheTitleAsTheNameWithTheFormValuesAndNeverCreatesAnItem() {
         show(InputForm(listOf(FormField("k", JsonPrimitive("o2")), FormField("n"))))
         compose.onNodeWithText("제목").performTextInput("택시")
-        compose.onNodeWithText("프리셋으로 저장").performClick()
+        compose.onNodeWithText("빠른 추가로 저장").performClick()
         assertEquals(listOf("택시" to mapOf<String, JsonElement>("k" to JsonPrimitive("o2"))), presets)
         assertEquals(emptyList<String>(), saved)
     }
@@ -72,21 +72,21 @@ class ViewAddPresetOnlyTest {
         compose.onNodeWithText("제목").performTextInput("내일 점심 12000 식비")
         compose.onNodeWithText("금액 12000").assertExists()
         compose.onNodeWithText("11/5").assertDoesNotExist()
-        compose.onNodeWithText("프리셋으로 저장").performClick()
+        compose.onNodeWithText("빠른 추가로 저장").performClick()
         assertEquals(listOf("내일 점심" to mapOf<String, JsonElement>("n" to JsonPrimitive(12000.0), "k" to JsonPrimitive("o1"))), presets)
     }
 
     @Test
     fun anItemUnavailableNoticeIsNotShownBecauseNothingIsCreated() {
         show(canAdd = false)
-        compose.onNodeWithText("프리셋으로 저장").assertExists()
+        compose.onNodeWithText("빠른 추가로 저장").assertExists()
         assertEquals(0, compose.onAllNodesWithTextCount("만들 수 없"))
     }
 
     @Test
     fun aBlankNameCannotBeSaved() {
         show()
-        compose.onNodeWithText("프리셋으로 저장").performClick()
+        compose.onNodeWithText("빠른 추가로 저장").performClick()
         assertEquals(emptyList<Any>(), presets)
     }
 
@@ -95,8 +95,8 @@ class ViewAddPresetOnlyTest {
         presetResult = false
         show()
         compose.onNodeWithText("제목").performTextInput("택시")
-        compose.onNodeWithText("프리셋으로 저장").performClick()
-        compose.onNodeWithText("프리셋을 저장하지 못했습니다", substring = true).assertExists()
+        compose.onNodeWithText("빠른 추가로 저장").performClick()
+        compose.onNodeWithText("빠른 추가를 저장하지 못했어요", substring = true).assertExists()
     }
 }
 

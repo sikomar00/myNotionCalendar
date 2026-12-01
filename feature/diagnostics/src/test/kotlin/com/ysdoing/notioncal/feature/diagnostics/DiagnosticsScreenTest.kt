@@ -88,9 +88,9 @@ class DiagnosticsScreenTest {
     fun failureStillOffersTools() {
         // DB를 열지 못해 동기화 정보가 없어도(sync = null) 화면과 도구는 동작한다.
         show(DiagnosticsUiState(failure = AppFailure(AppFailure.REPEATED_STARTUP_FAILURE, safeMode = true)), onBack = null)
-        compose.onNodeWithText("이전 실행이 두 번 연속 첫 화면 전에 끝나 안전 모드로 열었습니다.").assertIsDisplayed()
+        compose.onNodeWithText("이전 실행이 두 번 연속 첫 화면 전에 끝나 안전 모드로 열었어요.").assertIsDisplayed()
         compose.onNodeWithText("로그 내보내기").performScrollTo().performClick()
-        compose.onNodeWithText("확인하고 월 화면으로").performScrollTo().performClick()
+        compose.onNodeWithText("달력으로 가기").performScrollTo().performClick()
         assertEquals(listOf("export", "continue"), calls)
     }
 

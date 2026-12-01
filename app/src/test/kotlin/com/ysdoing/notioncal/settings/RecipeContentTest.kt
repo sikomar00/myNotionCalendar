@@ -88,7 +88,7 @@ class RecipeContentTest {
     @Test
     fun withoutAGalleryViewTheGalleryRecipeSaysWhatItNeeds() {
         show(Recipe.GALLERY, registered = listOf(calendar, ledger))
-        compose.onNodeWithText("갤러리 보기(제목 열 포함)가 필요합니다", substring = true).assertExists()
+        compose.onNodeWithText("갤러리 보기(제목 열 포함)가 있으면 만들 수 있어요", substring = true).assertExists()
         compose.onNodeWithText("노션 보기 추가").performScrollTo().assertExists()
     }
 
@@ -135,7 +135,7 @@ class RecipeContentTest {
     @Test
     fun withoutAMatchingViewTheScreenSaysWhatIsNeededAndOffersToAddOne() {
         show(Recipe.LEDGER, registered = listOf(calendar, board))
-        compose.onNodeWithText("맞는 노션 보기가 없습니다", substring = true).assertExists()
+        compose.onNodeWithText("먼저 노션 보기를 추가해 주세요", substring = true).assertExists()
         compose.onNodeWithText("노션 보기 추가").performScrollTo().performClick()
         assertEquals(listOf("addView"), calls)
         compose.onNodeWithText("미리보기 자리").assertDoesNotExist()

@@ -150,7 +150,7 @@ class ViewAddFormTest {
         compose.onNodeWithText("이 값을 기본값으로").performClick()
         // 값이 없는 보이는 속성(금액)도 null로 넘겨 기본값을 지울 수 있게 한다
         assertEquals(listOf(mapOf<String, JsonElement?>("k" to JsonPrimitive("o2"), "n" to null)), defaultsSaved)
-        compose.onNodeWithText("기본값으로 저장했습니다").assertExists()
+        compose.onNodeWithText("기본값으로 저장했어요").assertExists()
     }
 
     @Test
@@ -189,7 +189,7 @@ class ViewAddFormTest {
         defaultsResult = false
         show(form(FormField("n")))
         compose.onNodeWithText("이 값을 기본값으로").performClick()
-        compose.onNodeWithText("기본값을 저장하지 못했습니다").assertExists()
+        compose.onNodeWithText("기본값을 저장하지 못했어요").assertExists()
     }
 
     @Test

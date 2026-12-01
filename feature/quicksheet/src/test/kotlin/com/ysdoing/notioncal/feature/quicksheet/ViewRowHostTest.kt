@@ -56,7 +56,7 @@ class ViewRowHostTest {
     @Test
     fun whileLoadingNothingIsShownAndNothingCloses() {
         show(ViewRowState.Loading)
-        compose.onNodeWithText("저장").assertDoesNotExist()
+        compose.onNodeWithText("저장하기").assertDoesNotExist()
         assertEquals(0, closed)
     }
 
@@ -64,7 +64,7 @@ class ViewRowHostTest {
     fun theReadyRowShowsTheEditorAndSavingClosesIt() {
         show(ViewRowState.Ready(board, row))
         compose.onNodeWithText("이름").performTextInput("!")
-        compose.onNodeWithText("저장").performScrollTo().performClick()
+        compose.onNodeWithText("저장하기").performScrollTo().performClick()
         assertEquals(1, saved.size)
         assertEquals(1, closed)
     }

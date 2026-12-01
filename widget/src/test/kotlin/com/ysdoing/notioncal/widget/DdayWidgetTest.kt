@@ -136,7 +136,7 @@ class DdayWidgetTest {
         setAppWidgetSize(list)
         provideComposable { DdayListWidgetContent(DdayWidgetState(emptyList(), WidgetConfig(1), today), systemFontScale = 1f) }
         // 목록 높이가 낮으면(2×2) 한 줄로 줄고 그 줄이 행동 버튼이 된다. 문구에 안내와 행동이 함께 들어간다.
-        onNode(hasText("고정한 디데이가 없습니다")).assertExists()
+        onNode(hasText("디데이를 고정하면 여기에 보여요")).assertExists()
         onNode(hasTestTag("ddayEmpty")).assert(hasStartActivityClickAction(ddayScreenIntent(context)))
     }
 

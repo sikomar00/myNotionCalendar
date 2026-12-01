@@ -65,7 +65,7 @@ class ViewChoiceContentTest {
     @Test
     fun cancelClosesWithoutPicking() {
         show(select)
-        compose.onNodeWithText("취소").performClick()
+        compose.onNodeWithText("닫기").performClick()
         assertEquals(1, cancelled)
         assertEquals(emptyList<String?>(), picked)
     }

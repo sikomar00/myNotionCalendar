@@ -65,7 +65,7 @@ class ReminderSettingsTest {
     @Test
     fun showsInexactWarning() {
         setUp(exact = false)
-        compose.onNodeWithText("정확한 알람 권한이 없어 알림이 최대 10분 늦을 수 있습니다.").assertExists()
+        compose.onNodeWithText("정시에 알림을 받으려면 알람 권한을 켜 주세요. 지금은 최대 10분 늦을 수 있어요.").assertExists()
         compose.onNodeWithText("권한 설정 열기").assertExists()
     }
 

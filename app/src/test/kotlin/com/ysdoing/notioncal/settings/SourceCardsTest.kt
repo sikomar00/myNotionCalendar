@@ -75,7 +75,7 @@ class SourceCardsTest {
         val toggled = mutableListOf<Pair<String, Boolean>>()
         compose.setContent { MaterialTheme { Column { DatabasesContent(groupSources(sources), { id, on -> toggled += id to on }, actions) } } }
         compose.onAllNodesWithContentDescription("✅ 습관 기록 · 🌱 습관 사용").assertCountEquals(1)
-        compose.onAllNodesWithContentDescription("✅ 습관 기록 · 🌱 습관 등록 삭제").assertCountEquals(1)
+        compose.onAllNodesWithContentDescription("✅ 습관 기록 · 🌱 습관 등록 지우기").assertCountEquals(1)
         compose.onNodeWithContentDescription("✅ 습관 기록 · 🌱 습관 사용").assertIsOn().performClick()
         assertEquals(listOf("log" to false), toggled)
         listOf("일정", "습관", "가계부").forEach { compose.onNodeWithText(it).assertExists() } // 종류 소제목
@@ -101,7 +101,7 @@ class SourceCardsTest {
         compose.setContent { MaterialTheme { SourceCard(off, SourceCardActions({}, {}, {}, { deleted++ })) } }
         compose.onNodeWithContentDescription("일정 데이터베이스 사용").assertIsOff()
         compose.onNodeWithText("일정 데이터베이스").assertExists()
-        compose.onNodeWithContentDescription("일정 데이터베이스 등록 삭제").performClick()
+        compose.onNodeWithContentDescription("일정 데이터베이스 등록 지우기").performClick()
         assertEquals(1, deleted)
     }
 

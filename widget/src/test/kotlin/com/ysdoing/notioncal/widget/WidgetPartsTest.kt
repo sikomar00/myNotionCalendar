@@ -83,8 +83,8 @@ class WidgetPartsTest {
     fun emptyStateShrinksToOneTappableLineInALowWidget() = runGlanceAppWidgetUnitTest(timeout = 60.seconds) {
         setContext(context)
         setAppWidgetSize(DpSize(320.dp, 110.dp))
-        provideComposable { WidgetEmpty(R.drawable.ic_widget_checklist, "표시할 행이 없습니다", palette, 12f, ctaText = "첫 항목 만들기", ctaAction = refresh) }
-        onNode(hasTextEqualTo("표시할 행이 없습니다. 첫 항목 만들기")).assertExists()
+        provideComposable { WidgetEmpty(R.drawable.ic_widget_checklist, "보여 줄 행이 없어요", palette, 12f, ctaText = "첫 항목 만들기", ctaAction = refresh) }
+        onNode(hasTextEqualTo("보여 줄 행이 없어요. 첫 항목 만들기")).assertExists()
         onNode(hasTestTag("emptyAction")).assert(hasRunCallbackClickAction<RefreshAction>(actionParametersOf()))
     }
 
@@ -92,16 +92,16 @@ class WidgetPartsTest {
     fun statusLineWritesTheProblemInWords() = runGlanceAppWidgetUnitTest(timeout = 60.seconds) {
         setContext(context)
         setAppWidgetSize(DpSize(320.dp, 200.dp))
-        provideComposable { WidgetStatusLine("동기화 실패, 마지막 성공 11/3 09:15", error = true, palette = palette, fontSp = 11f) }
-        onNode(hasTextEqualTo("동기화 실패, 마지막 성공 11/3 09:15")).assertExists()
+        provideComposable { WidgetStatusLine("노션과 못 맞췄어요 · 11/3 09:15에 받음", error = true, palette = palette, fontSp = 11f) }
+        onNode(hasTextEqualTo("노션과 못 맞췄어요 · 11/3 09:15에 받음")).assertExists()
     }
 
     @Test
     fun emptyStateOffersAnAction() = runGlanceAppWidgetUnitTest(timeout = 60.seconds) {
         setContext(context)
         setAppWidgetSize(DpSize(320.dp, 200.dp))
-        provideComposable { WidgetEmpty(R.drawable.ic_widget_checklist, "표시할 행이 없습니다", palette, 12f, ctaText = "첫 항목 만들기", ctaAction = refresh) }
-        onNode(hasTextEqualTo("표시할 행이 없습니다")).assertExists()
+        provideComposable { WidgetEmpty(R.drawable.ic_widget_checklist, "보여 줄 행이 없어요", palette, 12f, ctaText = "첫 항목 만들기", ctaAction = refresh) }
+        onNode(hasTextEqualTo("보여 줄 행이 없어요")).assertExists()
         onNode(hasTestTag("emptyAction")).assert(hasRunCallbackClickAction<RefreshAction>(actionParametersOf()))
         onNode(hasContentDescriptionEqualTo("첫 항목 만들기")).assertExists()
     }

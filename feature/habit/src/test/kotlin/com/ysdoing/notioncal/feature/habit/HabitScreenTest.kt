@@ -68,7 +68,7 @@ class HabitScreenTest {
     fun emptyBoardExplainsRegistration() {
         var opened = 0
         compose.setContent { MaterialTheme { HabitScreen(HabitBoard(today, emptyList()), onToggle = { _, _ -> }, onOpenSettings = { opened++ }) } }
-        compose.onNodeWithText("등록한 습관이 없습니다").assertExists()
+        compose.onNodeWithText("노션 습관 기록을 등록하면 여기서 바로 체크할 수 있어요").assertExists()
         compose.onNodeWithText("설정 열기").performClick()
         assertEquals(1, opened)
     }

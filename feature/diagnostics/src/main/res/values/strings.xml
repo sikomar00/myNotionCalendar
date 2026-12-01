@@ -3,17 +3,17 @@
     <string name="diag_title">진단</string>
     <string name="diag_back">뒤로</string>
 
-    <string name="diag_failure_title">앱을 정상으로 열지 못했습니다</string>
-    <string name="diag_failure_safe_mode">이전 실행이 두 번 연속 첫 화면 전에 끝나 안전 모드로 열었습니다.</string>
+    <string name="diag_failure_title">앱을 정상으로 열지 못했어요</string>
+    <string name="diag_failure_safe_mode">이전 실행이 두 번 연속 첫 화면 전에 끝나 안전 모드로 열었어요.</string>
     <string name="diag_failure_kind">오류 종류: %1$s</string>
-    <string name="diag_failure_hint">캐시를 초기화하거나 로그를 내보낸 뒤 다시 시도하세요. 토큰·설정·보내지 않은 일정은 지워지지 않습니다.</string>
-    <string name="diag_failure_continue">확인하고 월 화면으로</string>
+    <string name="diag_failure_hint">캐시를 초기화하거나 로그를 내보낸 뒤 다시 열어 주세요. 노션 연결 키·설정·보내지 않은 일정은 그대로 남아요.</string>
+    <string name="diag_failure_continue">달력으로 가기</string>
 
     <string name="diag_section_sync">동기화</string>
     <string name="diag_last_success">마지막 성공</string>
     <string name="diag_last_failure">마지막 실패</string>
     <string name="diag_next_periodic">다음 주기 동기화</string>
-    <string name="diag_pending_writes">전송 대기</string>
+    <string name="diag_pending_writes">노션에 보낼 변경</string>
     <string name="diag_holiday_source">공휴일 출처</string>
     <string name="diag_holiday_google">구글 대한민국의 휴일</string>
     <string name="diag_holiday_samsung">삼성 공휴일(연휴 날 없음)</string>
@@ -33,7 +33,7 @@
     <string name="diag_bucket_frequent">가끔 사용</string>
     <string name="diag_bucket_rare">드물게 사용(동기화 지연)</string>
     <string name="diag_bucket_restricted">제한됨(동기화 거의 안 됨)</string>
-    <string name="diag_power_guide">삼성 기기에서는 설정 → 배터리 → 백그라운드 사용 제한에서 이 앱을 \'절전 앱\'·\'깊은 절전 앱\' 목록에서 빼고, \'사용하지 않는 앱을 절전 상태로 전환\'을 끄세요. 노션 변경이 위젯에 늦게 뜨는 가장 흔한 원인입니다.</string>
+    <string name="diag_power_guide">노션 변경이 위젯에 늦게 뜨면 절전 설정을 확인해 주세요. 삼성 기기에서는 설정 → 배터리 → 백그라운드 사용 제한에서 이 앱을 \'절전 앱\'·\'깊은 절전 앱\' 목록에서 빼고, \'사용하지 않는 앱을 절전 상태로 전환\'을 꺼 주세요.</string>
     <string name="diag_open_battery_optimization">배터리 최적화 설정 열기</string>
     <string name="diag_open_app_settings">앱 배터리 설정 열기</string>
 
@@ -58,14 +58,14 @@
     <string name="diag_export_chooser">진단 기록 보내기</string>
     <string name="diag_clear_cache">캐시 초기화</string>
     <string name="diag_clear_cache_confirm_title">캐시를 초기화할까요?</string>
-    <string name="diag_clear_cache_confirm_body">일정 캐시와 동기화·충돌 기록을 지우고 노션에서 다시 받습니다. 토큰·설정·DB 등록·위젯 설정·보내지 않은 일정은 남습니다.</string>
+    <string name="diag_clear_cache_confirm_body">일정 캐시와 동기화·충돌 기록을 지우고 노션에서 다시 받아요. 노션 연결 키·설정·데이터베이스 등록·위젯 설정·보내지 않은 일정은 남아요.</string>
     <string name="diag_confirm">초기화</string>
     <string name="diag_close">닫기</string>
-    <string name="diag_cancel">취소</string>
-    <string name="diag_notice_cache_cleared">캐시를 지웠습니다. 노션에서 다시 받는 중입니다.</string>
-    <string name="diag_notice_reset_on_restart">지금은 DB를 열 수 없어 다음 실행 때 새로 만듭니다. 앱을 완전히 닫았다가 다시 여세요.</string>
-    <string name="diag_notice_export_failed">로그 파일을 만들지 못했습니다.</string>
-    <string name="diag_notice_debug_done">실행했습니다: %1$s</string>
+    <string name="diag_cancel">닫기</string>
+    <string name="diag_notice_cache_cleared">캐시를 지웠어요. 노션에서 다시 받는 중이에요.</string>
+    <string name="diag_notice_reset_on_restart">지금은 앱 데이터베이스를 열 수 없어 다음 실행 때 새로 만들어요. 앱을 완전히 닫았다가 다시 열어 주세요.</string>
+    <string name="diag_notice_export_failed">로그 파일을 만들지 못했어요.</string>
+    <string name="diag_notice_debug_done">실행했어요: %1$s</string>
 
     <string name="diag_section_debug">디버그 메뉴</string>
 

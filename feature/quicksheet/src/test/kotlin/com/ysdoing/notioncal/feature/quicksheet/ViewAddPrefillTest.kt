@@ -85,9 +85,9 @@ class ViewAddPrefillTest {
         presetResult = false // 프리셋이 이미 5개이거나 이름이 비었다
         show(ViewAddPrefill(listOf(kind), mapOf("c" to JsonPrimitive("a"))))
         compose.onNodeWithText("제목").performTextInput("점심")
-        compose.onNodeWithText("프리셋으로 저장").performClick()
-        compose.onNodeWithText("프리셋을 저장하지 못했습니다. 프리셋은 5개까지 만들 수 있습니다").assertExists()
-        compose.onNodeWithText("프리셋을 저장했습니다").assertDoesNotExist()
+        compose.onNodeWithText("빠른 추가로 저장").performClick()
+        compose.onNodeWithText("빠른 추가를 저장하지 못했어요. 빠른 추가는 5개까지 만들 수 있어요").assertExists()
+        compose.onNodeWithText("빠른 추가를 저장했어요").assertDoesNotExist()
     }
 
     @Test
@@ -102,18 +102,18 @@ class ViewAddPrefillTest {
     @Test
     fun savingAPresetNeedsATitleAndTakesTheCurrentValues() {
         show(ViewAddPrefill(listOf(kind), mapOf("c" to JsonPrimitive("a"))))
-        compose.onNodeWithText("프리셋으로 저장").assertIsNotEnabled() // 제목이 프리셋 이름이다
+        compose.onNodeWithText("빠른 추가로 저장").assertIsNotEnabled() // 제목이 프리셋 이름이다
         compose.onNodeWithText("제목").performTextInput("점심")
-        compose.onNodeWithText("프리셋으로 저장").assertIsEnabled().performClick()
+        compose.onNodeWithText("빠른 추가로 저장").assertIsEnabled().performClick()
         assertEquals(listOf("점심" to mapOf<String, JsonElement>("c" to JsonPrimitive("a"))), presets)
-        compose.onNodeWithText("프리셋을 저장했습니다").assertExists()
+        compose.onNodeWithText("빠른 추가를 저장했어요").assertExists()
         assertEquals(0, saved.size) // 저장은 만드는 것이 아니다
     }
 
     @Test
     fun noPresetButtonWhenTheSheetWasNotOpenedFromAWidget() {
         show(ViewAddPrefill(), canPreset = false)
-        compose.onNodeWithText("프리셋으로 저장").assertDoesNotExist()
+        compose.onNodeWithText("빠른 추가로 저장").assertDoesNotExist()
     }
 
     @Test

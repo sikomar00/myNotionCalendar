@@ -43,10 +43,10 @@ class LedgerInputTest {
     @Test
     fun amountThenChipThenSave() {
         show()
-        compose.onNodeWithText("저장").assertIsNotEnabled() // 금액 전에는 저장할 수 없다
+        compose.onNodeWithText("저장하기").assertIsNotEnabled() // 금액 전에는 저장할 수 없다
         compose.onNodeWithTag("ledgerAmount").performTextInput("9,000")
         compose.onNodeWithText("교통").performClick() // 탭 1
-        compose.onNodeWithText("저장").performClick() // 탭 2
+        compose.onNodeWithText("저장하기").performClick() // 탭 2
         assertEquals(listOf(listOf<Any?>(9_000L, Flow.OUT, "교통", "")), saved)
     }
 
@@ -54,7 +54,7 @@ class LedgerInputTest {
     fun mostRecentCategoryIsPreselected() {
         show()
         compose.onNodeWithTag("ledgerAmount").performTextInput("4500")
-        compose.onNodeWithText("저장").performClick()
+        compose.onNodeWithText("저장하기").performClick()
         assertEquals(listOf(listOf<Any?>(4_500L, Flow.OUT, "식비", "")), saved)
     }
 
@@ -65,7 +65,7 @@ class LedgerInputTest {
         compose.onNodeWithText("예정").assertExists()
         compose.onNodeWithText("수입").performClick()
         compose.onNodeWithTag("ledgerAmount").performTextInput("300000")
-        compose.onNodeWithText("저장").performClick()
+        compose.onNodeWithText("저장하기").performClick()
         assertEquals(Flow.IN, saved.single()[1])
         compose.onNodeWithText("예정").assertExists()
     }

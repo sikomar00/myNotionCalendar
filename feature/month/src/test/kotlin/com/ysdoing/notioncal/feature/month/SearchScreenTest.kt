@@ -56,7 +56,7 @@ class SearchScreenTest {
     @Test
     fun typeSeeResultsAndPick() {
         setUp()
-        compose.onNodeWithText("찾을 일정 제목을 입력하세요.").assertExists()
+        compose.onNodeWithText("찾을 일정 제목을 입력해 주세요.").assertExists()
         compose.onNodeWithText("일정 제목 검색").performTextInput("회의")
         assertEquals("회의", query)
         // 결과가 오기 전(이전 검색어 결과)에는 보이지 않는다.
@@ -74,7 +74,7 @@ class SearchScreenTest {
         query = "없는말"
         results = SearchResults("없는말", emptyList())
         setUp()
-        compose.onNodeWithText("찾는 일정이 없습니다.").assertExists()
+        compose.onNodeWithText("찾는 일정이 없어요. 다른 말로 찾아보세요.").assertExists()
     }
 
     @Test

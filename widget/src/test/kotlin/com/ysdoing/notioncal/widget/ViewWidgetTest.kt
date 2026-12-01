@@ -138,7 +138,7 @@ class ViewWidgetTest {
         assertNull(viewStatusText(context, board(), now))
         assertEquals(context.getString(R.string.view_widget_not_synced), viewStatusText(context, board(syncedAt = 0), now))
         val failed = viewStatusText(context, board(error = "Network"), now)!!
-        assertEquals(true, failed.startsWith("동기화 실패"))
+        assertEquals(true, failed.startsWith("노션과 못 맞췄어요"))
         val stale = viewStatusText(context, board(syncedAt = now - 13 * 60 * 60 * 1000L), now)!!
         assertEquals(true, stale.startsWith("오래됨"))
     }
@@ -150,7 +150,7 @@ class ViewWidgetTest {
         setAppWidgetSize(wide)
         val gone = board(error = VIEW_ERROR_NOT_FOUND)
         provideComposable { ViewWidgetContent(state(gone), systemFontScale = 1f) }
-        assertTrue(viewStatusText(context, gone, now)!!.startsWith("노션에서 보기를 찾을 수 없음"))
+        assertTrue(viewStatusText(context, gone, now)!!.startsWith("노션에서 보기를 못 찾았어요"))
         onNode(hasTestTag("viewStatus")).assert(hasStartActivityClickAction(viewConfigIntent(context, 1)))
     }
 
@@ -161,7 +161,7 @@ class ViewWidgetTest {
         setAppWidgetSize(wide)
         val unsupported = board(error = VIEW_ERROR_UNSUPPORTED)
         provideComposable { ViewWidgetContent(state(unsupported), systemFontScale = 1f) }
-        assertTrue(viewStatusText(context, unsupported, now)!!.startsWith("이 보기는 앱이 읽을 수 없음"))
+        assertTrue(viewStatusText(context, unsupported, now)!!.startsWith("아직 못 읽는 보기예요"))
         onNode(hasTestTag("viewStatus")).assert(hasStartActivityClickAction(viewConfigIntent(context, 1)))
     }
 
@@ -373,7 +373,7 @@ class ViewWidgetTest {
         onAllNodes(hasTestTag("viewPreset")).assertCountEquals(2)
         onNode(hasTextEqualTo("점심")).assertExists()
         onAllNodes(hasTestTag("viewPreset"))[0].assert(hasRunCallbackClickAction<PresetAddAction>(actionParametersOf(ViewCellAction.ViewKey to "v1", PresetAddAction.PresetKey to "점심")))
-        onNode(hasContentDescriptionEqualTo("점심 프리셋으로 새 항목 추가")).assertExists()
+        onNode(hasContentDescriptionEqualTo("빠른 추가 점심: 새 항목 만들기")).assertExists()
     }
 
     @Test

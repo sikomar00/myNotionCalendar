@@ -147,7 +147,7 @@ class ViewAddRecipeFlagsTest {
     @Test
     fun makingAPresetStillNeedsAName() {
         show(InputForm(titleDate = true), presetOnly = true)
-        compose.onNodeWithText("프리셋으로 저장").assertIsNotEnabled()
+        compose.onNodeWithText("빠른 추가로 저장").assertIsNotEnabled()
     }
 
     // --- oncePerDay
@@ -156,10 +156,10 @@ class ViewAddRecipeFlagsTest {
     fun oncePerDayBlocksAddingWhenTheChosenDayIsTaken() {
         show(InputForm(dateToday = true, oncePerDay = true), taken = setOf(today))
         type("점심")
-        compose.onNodeWithText("이 날짜의 항목이 이미 있습니다", substring = true).assertExists()
+        compose.onNodeWithText("이 날짜의 항목이 이미 있어요", substring = true).assertExists()
         compose.onNodeWithText("추가").assertIsNotEnabled()
         compose.onNodeWithText("내일").performClick() // 다른 날은 만들 수 있다
-        compose.onNodeWithText("이 날짜의 항목이 이미 있습니다", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("이 날짜의 항목이 이미 있어요", substring = true).assertDoesNotExist()
         compose.onNodeWithText("추가").assertIsEnabled()
         compose.onNodeWithText("추가").performClick()
         assertEquals(today.plusDays(1), saved.single().second)

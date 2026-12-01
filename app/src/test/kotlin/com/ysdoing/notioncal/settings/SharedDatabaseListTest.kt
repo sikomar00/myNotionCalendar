@@ -62,6 +62,6 @@ class SharedDatabaseListTest {
         compose.onNodeWithText("Books").assertDoesNotExist()
         compose.onNodeWithTag("sharedSearch").performTextClearance()
         compose.onNodeWithTag("sharedSearch").performTextInput("없는이름")
-        compose.onNodeWithText("찾는 이름의 DB가 없습니다.").assertExists()
+        compose.onNodeWithText("이 이름의 데이터베이스가 없어요. 아래에 링크를 붙여 넣어도 돼요.").assertExists()
     }
 }

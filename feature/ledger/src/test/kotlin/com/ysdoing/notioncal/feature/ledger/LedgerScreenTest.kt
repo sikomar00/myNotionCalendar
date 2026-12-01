@@ -106,11 +106,11 @@ class LedgerScreenTest {
         assertEquals(emptyList<String>(), resolved) // 나중 행이 휴지통으로 가므로 확인 전에는 정리하지 않는다
         compose.onNodeWithText("나중에 들어온 같은 행 1건을", substring = true).assertExists()
         confirmTrash()
-        compose.onNodeWithText("둘 다 유지").performClick()
+        compose.onNodeWithText("둘 다 남기기").performClick()
         compose.onNodeWithText("확인 필요 1건").assertExists()
-        compose.onNodeWithText("삭제").performClick()
+        compose.onNodeWithText("지우기").performClick()
         confirmTrash()
-        compose.onNodeWithText("실제로 전환").performClick()
+        compose.onNodeWithText("실제로 바꾸기").performClick()
         assertEquals(listOf("second"), resolved)
         assertEquals(listOf("first"), kept)
         assertEquals(listOf("old-plan"), deleted)
@@ -129,7 +129,7 @@ class LedgerScreenTest {
         compose.setContent { MaterialTheme { LedgerScreen(board(rows), LedgerActions(onDelete = { deleted += it })) } }
         compose.onNodeWithText("16,000원").assertExists() // 9,000 + 현금 7,000
         compose.onNodeWithText("정리 대상 1건").assertExists()
-        compose.onNodeWithText("삭제").performClick()
+        compose.onNodeWithText("지우기").performClick()
         assertEquals(emptyList<String>(), deleted) // 확인 전에는 지우지 않는다
         confirmTrash()
         assertEquals(listOf("manual"), deleted)
@@ -137,7 +137,7 @@ class LedgerScreenTest {
 
     /** 확인 대화상자의 '삭제'(일정 편집과 같은 문구). 뒤에 깔린 카드의 '삭제' 버튼과 같은 글자라 대화상자 쪽(마지막)을 누른다. */
     private fun confirmTrash() {
-        compose.onAllNodesWithText("삭제").onLast().performClick()
+        compose.onAllNodesWithText("지우기").onLast().performClick()
     }
 
     /**
@@ -151,7 +151,7 @@ class LedgerScreenTest {
         compose.setContent { MaterialTheme { LedgerScreen(board(rows), LedgerActions(onAdd = { opened += it })) } }
         compose.onNodeWithTag("ledgerList").performScrollToNode(hasTestTag("ledgerDayEntries"))
         compose.onNodeWithText("10월 21일(수)").assertExists()
-        compose.onNodeWithText("이 날 거래가 없습니다").assertExists()
+        compose.onNodeWithText("이 날 거래가 없어요").assertExists()
 
         compose.onNodeWithTag("ledgerList").performScrollToNode(hasTestTag("ledgerGrid"))
         compose.onNodeWithContentDescription("10월 19일, 지출 12,300원, 수입 30,000원").performClick()
@@ -205,7 +205,7 @@ class LedgerScreenTest {
     fun emptyStateExplainsRegistration() {
         var opened = 0
         compose.setContent { MaterialTheme { LedgerScreen(board(emptyList(), registered = false), LedgerActions(onOpenSettings = { opened++ })) } }
-        compose.onNodeWithText("등록한 가계부가 없습니다").assertExists()
+        compose.onNodeWithText("노션 가계부를 등록하면 여기서 바로 볼 수 있어요").assertExists()
         compose.onNodeWithText("설정 열기").performClick()
         assertEquals(1, opened)
     }

@@ -59,7 +59,7 @@ class RepeatAddTest {
         compose.onNodeWithText("반복 안 함").performClick()
         compose.onAllNodesWithText("일")[0].performClick() // 종류: 매일
         compose.onAllNodes(hasSetTextAction()).let { it[it.fetchSemanticsNodes().size - 1] }.performTextReplacement("3")
-        compose.onNodeWithText("저장").performClick()
+        compose.onNodeWithText("저장하기").performClick()
         compose.onNodeWithText("매일, 3번").assertExists()
         compose.onNodeWithText("추가").performClick()
 
@@ -92,7 +92,7 @@ class RepeatAddTest {
         compose.onNodeWithText("날짜까지").performScrollTo().performClick()
         count.assertIsNotEnabled()
         compose.onNodeWithText("2027. 1. 13.").assertIsEnabled()
-        compose.onNodeWithText("저장").performClick()
+        compose.onNodeWithText("저장하기").performClick()
         compose.onNodeWithText("2주마다 화, 1/13까지").assertExists()
     }
 
