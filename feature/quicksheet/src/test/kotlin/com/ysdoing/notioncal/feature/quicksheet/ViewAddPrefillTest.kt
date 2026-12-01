@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.feature.quicksheet
 
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -55,7 +56,7 @@ class ViewAddPrefillTest {
         compose.onNodeWithText("필터에서 채운 값").assertExists()
         compose.onNodeWithText("회사").performClick() // 채운 값을 바꾼다
         compose.onNodeWithText("제목").performTextInput("점심")
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(listOf(Triple("점심", null as LocalDate?, mapOf<String, JsonElement>("c" to JsonPrimitive("b")))), saved)
     }
 
@@ -76,7 +77,7 @@ class ViewAddPrefillTest {
         prefill = ViewAddPrefill(listOf(kind), mapOf("c" to JsonPrimitive("a"), "x" to JsonPrimitive(1.0))) // 다시 만들어진 뒤 값이 또 온다
         compose.waitForIdle()
         compose.onNodeWithText("제목").performTextInput("점심")
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(JsonPrimitive("b"), saved.single().third["c"]) // 고친 값이 남는다
     }
 
@@ -85,6 +86,7 @@ class ViewAddPrefillTest {
         presetResult = false // 프리셋이 이미 5개이거나 이름이 비었다
         show(ViewAddPrefill(listOf(kind), mapOf("c" to JsonPrimitive("a"))))
         compose.onNodeWithText("제목").performTextInput("점심")
+        compose.onNodeWithTag("sheetMenu").performClick() // 프리셋 저장은 더보기 메뉴(UX-15)
         compose.onNodeWithText("빠른 추가로 저장").performClick()
         compose.onNodeWithText("빠른 추가를 저장하지 못했어요. 빠른 추가는 5개까지 만들 수 있어요").assertExists()
         compose.onNodeWithText("빠른 추가를 저장했어요").assertDoesNotExist()
@@ -95,13 +97,14 @@ class ViewAddPrefillTest {
         show(ViewAddPrefill())
         compose.onNodeWithText("필터에서 채운 값").assertDoesNotExist()
         compose.onNodeWithText("제목").performTextInput("점심")
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(emptyMap<String, JsonElement>(), saved.single().third)
     }
 
     @Test
     fun savingAPresetNeedsATitleAndTakesTheCurrentValues() {
         show(ViewAddPrefill(listOf(kind), mapOf("c" to JsonPrimitive("a"))))
+        compose.onNodeWithTag("sheetMenu").performClick() // 프리셋 저장은 더보기 메뉴(UX-15)
         compose.onNodeWithText("빠른 추가로 저장").assertIsNotEnabled() // 제목이 프리셋 이름이다
         compose.onNodeWithText("제목").performTextInput("점심")
         compose.onNodeWithText("빠른 추가로 저장").assertIsEnabled().performClick()
@@ -113,6 +116,7 @@ class ViewAddPrefillTest {
     @Test
     fun noPresetButtonWhenTheSheetWasNotOpenedFromAWidget() {
         show(ViewAddPrefill(), canPreset = false)
+        compose.onNodeWithTag("sheetMenu").assertDoesNotExist()
         compose.onNodeWithText("빠른 추가로 저장").assertDoesNotExist()
     }
 

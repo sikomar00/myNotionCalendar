@@ -4,9 +4,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ButtonDefaults
@@ -51,7 +51,7 @@ internal fun MonthTopBar(
             val menu = stringResource(if (filterActive) R.string.month_menu_filter_active else R.string.month_menu)
             IconButton(onClick = onMenu) {
                 BadgedBox(badge = { if (filterActive) Badge(containerColor = MaterialTheme.colorScheme.primary) }) {
-                    Icon(Icons.Filled.Menu, contentDescription = menu)
+                    Icon(Icons.Outlined.Menu, contentDescription = menu)
                 }
             }
         },
@@ -62,12 +62,12 @@ internal fun MonthTopBar(
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
             ) {
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                if (pickable) Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+                if (pickable) Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
             }
         },
         actions = {
             IconButton(onClick = onSearch) {
-                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_title))
+                Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.search_title))
             }
             TodayButton(today, onToday)
         },

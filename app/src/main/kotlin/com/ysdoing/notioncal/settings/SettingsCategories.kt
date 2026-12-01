@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.settings
 
+import com.ysdoing.notioncal.core.designsystem.NotionIcons
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,13 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -115,13 +113,13 @@ internal fun SettingsTab.label(): Int = when (this) {
 }
 
 private fun SettingsTab.icon(): ImageVector = when (this) {
-    SettingsTab.CONNECTION -> Icons.Filled.Lock
-    SettingsTab.DATABASE -> Icons.AutoMirrored.Filled.List
-    SettingsTab.DISPLAY -> Icons.Filled.Create
-    SettingsTab.NOTIFICATIONS -> Icons.Filled.Notifications
-    SettingsTab.SYNC -> Icons.Filled.Refresh
-    SettingsTab.ABOUT -> Icons.Filled.Info
-    SettingsTab.WIDGETS -> Icons.Filled.Home
+    SettingsTab.CONNECTION -> NotionIcons.Link
+    SettingsTab.DATABASE -> Icons.AutoMirrored.Outlined.List
+    SettingsTab.DISPLAY -> NotionIcons.Palette
+    SettingsTab.NOTIFICATIONS -> Icons.Outlined.Notifications
+    SettingsTab.SYNC -> Icons.Outlined.Refresh
+    SettingsTab.ABOUT -> Icons.Outlined.Info
+    SettingsTab.WIDGETS -> NotionIcons.Widgets
 }
 
 private const val WIDE_MIN_DP = 600

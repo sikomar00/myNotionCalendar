@@ -48,7 +48,6 @@
     <string name="ledger_input_won">원</string>
     <string name="ledger_input_memo">내용(선택)</string>
     <string name="ledger_input_save">저장하기</string>
-    <string name="ledger_input_cancel">닫기</string>
     <string name="ledger_input_no_ledger">설정 → 데이터베이스 추가에서 거래내역 데이터베이스를 먼저 등록해 주세요.</string>
     <string name="ledger_add">거래 추가</string>
     <string name="ledger_day_title">%1$d월 %2$d일(%3$s)</string>

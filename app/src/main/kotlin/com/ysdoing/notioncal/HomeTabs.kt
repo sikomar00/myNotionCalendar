@@ -1,15 +1,19 @@
 package com.ysdoing.notioncal
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.DateRange
+import com.ysdoing.notioncal.core.designsystem.NotionIcons
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -45,21 +49,21 @@ fun HomeTabs(
                 NavigationBarItem(
                     selected = tab == HomeTab.CALENDAR,
                     onClick = { onTabChange(HomeTab.CALENDAR) },
-                    icon = { Icon(Icons.Filled.DateRange, contentDescription = null) },
+                    icon = { Icon(Icons.Outlined.DateRange, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_calendar)) },
                     modifier = Modifier.testTag("tabCalendar"),
                 )
                 NavigationBarItem(
                     selected = tab == HomeTab.HABIT,
                     onClick = { onTabChange(HomeTab.HABIT) },
-                    icon = { Icon(Icons.Filled.CheckCircle, contentDescription = null) },
+                    icon = { Icon(Icons.Outlined.CheckCircle, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_habit)) },
                     modifier = Modifier.testTag("tabHabit"),
                 )
                 NavigationBarItem(
                     selected = tab == HomeTab.LEDGER,
                     onClick = { onTabChange(HomeTab.LEDGER) },
-                    icon = { Icon(Icons.Filled.ShoppingCart, contentDescription = null) },
+                    icon = { Icon(NotionIcons.Wallet, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_ledger)) },
                     modifier = Modifier.testTag("tabLedger"),
                 )
@@ -67,9 +71,16 @@ fun HomeTabs(
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
-        Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
-            holder.SaveableStateProvider(tab.name) {
-                when (tab) {
+        // AX-08: 탭을 바꾸면 겹쳐 사라지고 나타난다(표준 모션의 효과 속도, 애니메이션 배율 0이면 바로 바뀜).
+        val motion = MaterialTheme.motionScheme
+        AnimatedContent(
+            targetState = tab,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            transitionSpec = { fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
+            label = "homeTab",
+        ) { shown ->
+            holder.SaveableStateProvider(shown.name) {
+                when (shown) {
                     HomeTab.CALENDAR -> calendar()
                     HomeTab.HABIT -> habit()
                     HomeTab.LEDGER -> ledger()

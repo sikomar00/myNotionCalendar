@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.feature.habit
 
+import com.ysdoing.notioncal.core.designsystem.isAppInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -17,8 +18,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -115,7 +115,7 @@ fun HabitScreen(
                 },
                 actions = {
                     IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.habit_settings))
+                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.habit_settings))
                     }
                 },
             )
@@ -230,7 +230,7 @@ private fun DayCell(name: String, mark: DayMark, isToday: Boolean, highlight: Bo
             contentAlignment = Alignment.Center,
         ) {
             if (mark.done) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(20.dp))
+                Icon(Icons.Outlined.Check, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(20.dp))
             } else {
                 Text(
                     mark.date.dayOfMonth.toString(),
@@ -262,4 +262,4 @@ private fun MonthGrass(today: LocalDate, done: Set<LocalDate>, monthCount: Int) 
 
 /** 일요일 글자색(앱 달력·위젯과 같은 값, 흰 배경 5.6:1·#191919 위 6.3:1). */
 private val SundayColor: Color
-    @Composable get() = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(DesignTokens.Dark.SUNDAY) else Color(DesignTokens.Light.SUNDAY)
+    @Composable get() = if (isAppInDarkTheme) Color(DesignTokens.Dark.SUNDAY) else Color(DesignTokens.Light.SUNDAY)

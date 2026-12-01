@@ -36,7 +36,7 @@ import com.ysdoing.notioncal.core.data.parseIdList
 import com.ysdoing.notioncal.core.data.selectableExtraProps
 import com.ysdoing.notioncal.core.data.NotionColors
 import com.ysdoing.notioncal.core.data.db.DataSourceEntity
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.selection.selectable
@@ -97,7 +97,7 @@ internal fun ColorDialog(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Box(Modifier.size(32.dp).clip(CircleShape).background(Color(NotionColors.argb(color))), contentAlignment = Alignment.Center) {
-                                    if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = Color(NotionColors.onColor(color)))
+                                    if (selected) Icon(Icons.Outlined.Check, contentDescription = null, tint = Color(NotionColors.onColor(color)))
                                 }
                             }
                         }

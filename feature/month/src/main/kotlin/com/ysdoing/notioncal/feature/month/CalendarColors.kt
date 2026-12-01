@@ -1,11 +1,11 @@
 package com.ysdoing.notioncal.feature.month
 
+import com.ysdoing.notioncal.core.designsystem.isAppInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.ysdoing.notioncal.core.data.DesignTokens
 import java.time.DayOfWeek
@@ -23,10 +23,10 @@ private val SundayLight = Color(DesignTokens.Light.SUNDAY)
 private val SaturdayDark = Color(DesignTokens.Dark.SATURDAY)
 private val SaturdayLight = Color(DesignTokens.Light.SATURDAY)
 
-/** 지금 화면 배경이 어두운지(Material You·다크 모드 모두 surface 색으로 판단). */
+/** 지금 테마가 다크인지(AX-12: 배경 밝기로 짐작하지 않고 테마 값으로). */
 @Composable
 @ReadOnlyComposable
-private fun darkSurface(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+private fun darkSurface(): Boolean = isAppInDarkTheme
 
 /** 일요일·공휴일 빨강. */
 @Composable

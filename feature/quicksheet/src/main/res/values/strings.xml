@@ -24,13 +24,13 @@
     <string name="qs_edit_title">일정 편집</string>
     <string name="qs_title_hint">제목</string>
     <string name="qs_add">추가</string>
+    <string name="view_add_submit">추가하기</string>
     <string name="qs_save">저장하기</string>
     <string name="qs_cancel">닫기</string>
     <string name="qs_back">목록으로</string>
     <string name="qs_event_missing">일정을 찾을 수 없어요. 노션에서 지워졌을 수 있어요.</string>
     <string name="qs_close">닫기</string>
     <string name="qs_trashed">일정을 휴지통으로 옮겼어요</string>
-    <string name="qs_undo">되돌리기</string>
     <string name="qs_empty">일정 없음</string>
     <string name="qs_all_day">종일</string>
     <string name="qs_next_day_time">다음 날 %1$s</string>

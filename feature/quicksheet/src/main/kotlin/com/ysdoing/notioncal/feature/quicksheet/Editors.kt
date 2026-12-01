@@ -61,7 +61,10 @@ import com.ysdoing.notioncal.core.data.PropValue
 import com.ysdoing.notioncal.core.data.NotionColors
 import com.ysdoing.notioncal.core.data.SelectValue
 import com.ysdoing.notioncal.core.data.db.DataSourceEntity
+import com.ysdoing.notioncal.core.designsystem.BottomCta
 import com.ysdoing.notioncal.core.designsystem.CheckboxRow
+import com.ysdoing.notioncal.core.designsystem.SheetMenuItem
+import com.ysdoing.notioncal.core.designsystem.SheetScaffold
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -282,8 +285,8 @@ internal fun editedDateValue(event: CalendarEvent, date: LocalDate, time: TimeRa
 }
 
 /**
- * WI-05 편집 폼: 제목·날짜·시간·완료·색 기준 select, 설정에서 고른 추가 속성(EX-07), 노션에서 열기, 삭제(휴지통).
- * 바뀐 필드만 저장한다.
+ * WI-05 편집 시트: 제목·날짜·시간·완료·색 기준 select, 설정에서 고른 추가 속성(EX-07). 아래 고정 '저장하기',
+ * 더보기 메뉴에 노션에서 열기·지우기(휴지통). 바뀐 필드만 저장한다.
  */
 @Composable
 fun EventEditorForm(
@@ -296,6 +299,10 @@ fun EventEditorForm(
     onPinChange: (Boolean) -> Unit = {},
     /** ED-04: 저장하지 않은 변경이 있는지(시트를 닫기 전에 '변경을 버릴까요?'를 묻는다). */
     onDirtyChange: (Boolean) -> Unit = {},
+    /** 시트 머리줄 왼쪽(날짜 목록에서 열었을 때 뒤로 화살표). */
+    navigationIcon: (@Composable () -> Unit)? = null,
+    /** 시트 높이가 정해져 있으면(앱의 날짜 시트) 저장 버튼을 시트 맨 아래에 붙인다. */
+    fillHeight: Boolean = false,
 ) {
     val event = item.event
     val context = LocalContext.current
@@ -308,7 +315,6 @@ fun EventEditorForm(
     var done by rememberSaveable(event.pageId) { mutableStateOf(event.done) }
     var optionId by rememberSaveable(event.pageId) { mutableStateOf(item.colorOptionId) }
     var propEdits by rememberSaveable(event.pageId, stateSaver = PropEditsSaver) { mutableStateOf(emptyMap<String, PropValue>()) }
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     // 저장 버튼이 보낼 변경. 비어 있지 않으면 저장하지 않은 변경이 있는 것이다.
     val change = EventChange(
         title = title.trim().takeIf { it != event.title.trim() && it.isNotBlank() }, // 노션 제목 끝의 공백은 고친 것이 아니다
@@ -319,7 +325,26 @@ fun EventEditorForm(
     )
     ReportDirty(change != EventChange(), onDirtyChange)
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // UX-15: 저장은 아래 고정 주 버튼, 노션에서 열기·지우기는 위쪽 더보기 메뉴(지우기는 error 색).
+    // 지우기는 확인을 묻지 않는다: 바로 지우고 4초 동안 되돌리기를 준다(UX-16).
+    val openLabel = stringResource(R.string.qs_open_in_notion)
+    val deleteLabel = stringResource(R.string.qs_delete)
+    val menu = buildList {
+        if (event.url.isNotBlank()) {
+            add(SheetMenuItem(openLabel) {
+                context.startActivity(Intent(Intent.ACTION_VIEW, event.url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            })
+        }
+        add(SheetMenuItem(deleteLabel, destructive = true, onClick = onDelete))
+    }
+    SheetScaffold(
+        modifier = modifier,
+        title = { Text(stringResource(R.string.qs_edit_title), style = MaterialTheme.typography.titleLarge) },
+        navigationIcon = navigationIcon,
+        menu = menu,
+        fillHeight = fillHeight,
+        bottomCta = { BottomCta(stringResource(R.string.qs_save), onClick = { onSave(change) }) },
+    ) {
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
@@ -374,34 +399,6 @@ fun EventEditorForm(
                 modifier = Modifier.testTag("ddayPin"),
             )
         }
-        // ED-03·UX-08: 저장은 폭 전체 주 버튼, 열기·삭제는 아래 줄(줄바꿈)에 떨어뜨리고 삭제는 error 색이다(A-7).
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Button(modifier = Modifier.fillMaxWidth(), onClick = { onSave(change) }) { Text(stringResource(R.string.qs_save)) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (event.url.isNotBlank()) {
-                    TextButton(onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, event.url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }) { Text(stringResource(R.string.qs_open_in_notion)) }
-                }
-                TextButton(onClick = { confirmDelete = true }) {
-                    Text(stringResource(R.string.qs_delete), color = MaterialTheme.colorScheme.error)
-                }
-            }
-        }
-    }
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.qs_delete_confirm_title)) },
-            text = { Text(stringResource(R.string.qs_delete_confirm_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    onDelete()
-                }) { Text(stringResource(R.string.qs_delete), color = MaterialTheme.colorScheme.error) } // A-13
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.qs_cancel)) } },
-        )
     }
 }
 

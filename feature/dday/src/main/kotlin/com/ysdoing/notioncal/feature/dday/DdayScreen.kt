@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,8 +15,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -90,14 +91,14 @@ fun DdayScreen(state: DdayUiState, actions: DdayActions) {
                 title = { Text(stringResource(R.string.dday_title)) },
                 navigationIcon = {
                     IconButton(onClick = actions.onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.dday_back))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.dday_back))
                     }
                 },
             )
         },
     ) { padding ->
         LazyColumn(
-            Modifier.padding(padding).fillMaxSize().imePadding().testTag("ddayList"),
+            Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().imePadding().testTag("ddayList"),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (state.removedNotice.isNotEmpty()) {
@@ -184,7 +185,7 @@ private fun PinRow(dday: Dday, actions: DdayActions) {
                 }
             }
             IconButton(onClick = { actions.onUnpin(dday.pageId) }) {
-                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.dday_unpin, dday.title.orEmpty()))
+                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.dday_unpin, dday.title.orEmpty()))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

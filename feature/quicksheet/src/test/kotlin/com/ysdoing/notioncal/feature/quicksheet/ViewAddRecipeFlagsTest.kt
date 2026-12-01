@@ -57,7 +57,7 @@ class ViewAddRecipeFlagsTest {
         compose.onNodeWithText("오늘").assertIsSelected()
         compose.onNodeWithText("날짜 없음").assertIsNotSelected()
         type("점심")
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(today, saved.single().second)
     }
 
@@ -66,7 +66,7 @@ class ViewAddRecipeFlagsTest {
         show(InputForm(fields = listOf(FormField("c"))))
         compose.onNodeWithText("날짜 없음").assertIsSelected()
         type("점심")
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(null, saved.single().second)
     }
 
@@ -76,7 +76,7 @@ class ViewAddRecipeFlagsTest {
         type("내일 점심")
         compose.onNodeWithText("11/5").assertIsSelected()
         compose.onNodeWithText("오늘").assertIsNotSelected()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(today.plusDays(1), saved.single().second)
         assertEquals("점심", saved.single().first)
     }
@@ -88,7 +88,7 @@ class ViewAddRecipeFlagsTest {
         compose.onNodeWithText("날짜 없음").performClick()
         compose.onNodeWithText("날짜 없음").assertIsSelected()
         compose.onNodeWithText("오늘").assertIsNotSelected()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(null, saved.single().second)
     }
 
@@ -97,7 +97,7 @@ class ViewAddRecipeFlagsTest {
         show(InputForm(dateToday = true))
         type("점심")
         compose.onNodeWithText("내일").performClick()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(today.plusDays(1), saved.single().second)
     }
 
@@ -105,7 +105,7 @@ class ViewAddRecipeFlagsTest {
     fun turningTheDateChipsOffMeansNoDateEvenWithTheFlag() {
         show(InputForm(showDate = false, dateToday = true))
         type("점심")
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(null, saved.single().second) // 날짜 칩을 숨긴 양식은 날짜를 쓰지 않는다
     }
 
@@ -115,8 +115,8 @@ class ViewAddRecipeFlagsTest {
     fun titleDateLetsTheTitleBeBlankAndUsesTodaysDate() {
         show(InputForm(titleDate = true))
         compose.onNodeWithText("제목 (비우면 11월 4일)").assertExists()
-        compose.onNodeWithText("추가").assertIsEnabled()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").assertIsEnabled()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals("11월 4일", saved.single().first)
     }
 
@@ -125,7 +125,7 @@ class ViewAddRecipeFlagsTest {
         show(InputForm(titleDate = true))
         compose.onNodeWithText("내일").performClick()
         compose.onNodeWithText("제목 (비우면 11월 5일)").assertExists() // 칸 이름도 고른 날을 따른다
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals("11월 5일", saved.single().first)
         assertEquals(today.plusDays(1), saved.single().second) // 제목과 날짜가 어긋나지 않는다
     }
@@ -134,14 +134,14 @@ class ViewAddRecipeFlagsTest {
     fun aTypedTitleBeatsTheDateTitle() {
         show(InputForm(titleDate = true))
         type("아침 운동")
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals("아침 운동", saved.single().first)
     }
 
     @Test
     fun withoutTitleDateABlankTitleCannotBeAdded() {
         show(InputForm(dateToday = true))
-        compose.onNodeWithText("추가").assertIsNotEnabled()
+        compose.onNodeWithText("추가하기").assertIsNotEnabled()
     }
 
     @Test
@@ -157,11 +157,11 @@ class ViewAddRecipeFlagsTest {
         show(InputForm(dateToday = true, oncePerDay = true), taken = setOf(today))
         type("점심")
         compose.onNodeWithText("이 날짜의 항목이 이미 있어요", substring = true).assertExists()
-        compose.onNodeWithText("추가").assertIsNotEnabled()
+        compose.onNodeWithText("추가하기").assertIsNotEnabled()
         compose.onNodeWithText("내일").performClick() // 다른 날은 만들 수 있다
         compose.onNodeWithText("이 날짜의 항목이 이미 있어요", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("추가").assertIsEnabled()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").assertIsEnabled()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(today.plusDays(1), saved.single().second)
     }
 
@@ -169,8 +169,8 @@ class ViewAddRecipeFlagsTest {
     fun oncePerDayAllowsAddingWhenOnlyOtherDaysAreTaken() {
         show(InputForm(dateToday = true, oncePerDay = true), taken = setOf(today.minusDays(1)))
         type("점심")
-        compose.onNodeWithText("추가").assertIsEnabled()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").assertIsEnabled()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(today, saved.single().second)
     }
 
@@ -178,6 +178,6 @@ class ViewAddRecipeFlagsTest {
     fun withoutTheFlagATakenDayDoesNotBlock() {
         show(InputForm(dateToday = true), taken = setOf(today))
         type("점심")
-        compose.onNodeWithText("추가").assertIsEnabled()
+        compose.onNodeWithText("추가하기").assertIsEnabled()
     }
 }

@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.feature.quicksheet
 
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -250,12 +251,12 @@ class QuickSheetUiTest {
     @Test
     @Config(qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 2.0f)
     fun editorButtonsAreAllReachableAtTheLargestFont() {
-        // A-7·UX-04: 저장은 폭 전체, 열기·삭제는 아래 줄에서 줄바꿈한다. 글꼴 2.0에서도 셋 다 닿는다.
+        // A-7·UX-04·UX-15: 저장은 아래 고정 폭 전체 버튼, 열기·지우기는 더보기 메뉴. 글꼴 2.0에서도 셋 다 닿는다.
         val item = EditableEvent(event("p1", "영어 스터디"), null, emptyList(), "Calendar")
-        compose.setContent {
-            MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { EventEditorForm(item, onSave = {}, onDelete = {}) } }
-        }
-        listOf("저장하기", "노션에서 열기", "지우기").forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+        compose.setContent { MaterialTheme { EventEditorForm(item, onSave = {}, onDelete = {}) } }
+        compose.onNodeWithText("저장하기").assertIsDisplayed()
+        compose.onNodeWithTag("sheetMenu").performClick()
+        listOf("노션에서 열기", "지우기").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
     }
 
     @Test

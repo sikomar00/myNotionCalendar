@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.settings
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -11,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -108,14 +109,14 @@ fun SettingsRoute(
                 title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.settings_back))
                     }
                 },
             )
         },
     ) { padding ->
         SettingsTab.fromId(tabId)?.let { current ->
-            SettingsCategoryNav(current, settingsBadges(facts), onSelect = { tabId = it.id; viewModel.rememberTab(it) }, modifier = Modifier.padding(padding)) {
+            SettingsCategoryNav(current, settingsBadges(facts), onSelect = { tabId = it.id; viewModel.rememberTab(it) }, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
                 key(current) { SettingsPage(current, viewModel, actions) }
             }
         }

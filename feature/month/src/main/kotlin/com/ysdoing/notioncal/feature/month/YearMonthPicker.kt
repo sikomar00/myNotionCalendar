@@ -11,10 +11,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -58,7 +58,7 @@ fun YearMonthPicker(current: YearMonth, onPick: (YearMonth) -> Unit, onDismiss: 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     IconButton(onClick = { year = (year - 1).coerceIn(YEARS) }, enabled = !choosingYear) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.month_pick_prev_year))
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.month_pick_prev_year))
                     }
                     val chooseYear = stringResource(R.string.month_pick_choose_year)
                     TextButton(
@@ -66,10 +66,10 @@ fun YearMonthPicker(current: YearMonth, onPick: (YearMonth) -> Unit, onDismiss: 
                         modifier = Modifier.semantics { contentDescription = chooseYear },
                     ) {
                         Text(stringResource(R.string.month_pick_year, year), style = MaterialTheme.typography.titleMedium)
-                        Icon(if (choosingYear) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
+                        Icon(if (choosingYear) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, contentDescription = null)
                     }
                     IconButton(onClick = { year = (year + 1).coerceIn(YEARS) }, enabled = !choosingYear) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.month_pick_next_year))
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.month_pick_next_year))
                     }
                 }
                 if (choosingYear) {

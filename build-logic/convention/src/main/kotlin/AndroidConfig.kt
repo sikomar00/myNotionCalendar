@@ -6,12 +6,15 @@ import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.withType
 
 // PRD §4: compileSdk/targetSdk 37, minSdk 31
+// compileSdk 37.1: Compose 1.13(BOM 2026.11.01, material3 1.5.0)이 37.1 이상으로 컴파일하기를 요구한다(Phase 14c). targetSdk는 그대로 37.
 internal const val COMPILE_SDK = 37
+internal const val COMPILE_SDK_MINOR = 1
 internal const val TARGET_SDK = 37
 internal const val MIN_SDK = 31
 
 internal fun CommonExtension.configureAndroidCommon() {
     compileSdk = COMPILE_SDK
+    compileSdkMinor = COMPILE_SDK_MINOR
     defaultConfig.minSdk = MIN_SDK
     compileOptions.sourceCompatibility = JavaVersion.VERSION_17
     compileOptions.targetCompatibility = JavaVersion.VERSION_17

@@ -13,7 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
@@ -69,7 +69,7 @@ private fun SearchableRows(databases: List<SharedDatabase>, enabled: Boolean, on
         onValueChange = { query = it },
         modifier = Modifier.fillMaxWidth().testTag("sharedSearch"),
         label = { Text(stringResource(R.string.add_db_pick_search)) },
-        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
         singleLine = true,
     )
     val shown = filterShared(databases, query)

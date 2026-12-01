@@ -16,7 +16,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -119,7 +119,7 @@ internal fun SourceCard(group: SourceGroup, actions: SourceCardActions) {
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 // NS-09: 매핑한 속성이 사라지거나 종류가 바뀌었으면 경고(자세한 안내는 월 화면 배너).
                 if (remember(group) { group.members.any(::hasSchemaProblem) }) {
-                    Icon(Icons.Filled.Warning, contentDescription = stringResource(R.string.settings_schema_warning), tint = MaterialTheme.colorScheme.error)
+                    Icon(Icons.Outlined.Warning, contentDescription = stringResource(R.string.settings_schema_warning), tint = MaterialTheme.colorScheme.error)
                 }
                 Switch(checked = main.enabled, onCheckedChange = null, modifier = Modifier.padding(start = 8.dp))
             }

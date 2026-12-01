@@ -3,7 +3,9 @@ package com.ysdoing.notioncal.core.designsystem
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -11,6 +13,9 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -27,7 +32,10 @@ import com.ysdoing.notioncal.core.data.DesignTokens
  * - 색: 기본은 노션 문서 색([DesignTokens]). 설정에서 '배경화면 색 쓰기'를 켜면 Material You 색. 일정 색(노션 색)은 테마와 무관하다.
  * - 글꼴: NotionCal Sans(Pretendard 한글 2,350자 부분집합, 가변 굵기). 숫자는 같은 폭(tnum)이라 날짜 열이 세로로 맞는다.
  * - 모양: 노션처럼 작은 둥근 모서리(칩 6dp, 카드 8dp, 대화상자·시트 16dp).
+ * - 모션(AX-08): Material 3 Expressive 테마에 표준 모션(`MotionScheme.standard()`). 튀는 expressive 모션은 저장 완료·습관 체크·
+ *   FAB 메뉴처럼 정한 곳에서만 따로 쓴다. 색은 Expressive로 늘리지 않는다(DESIGN.md 원칙 1·2).
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NotionCalTheme(dynamicColor: Boolean = false, content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
@@ -37,8 +45,27 @@ fun NotionCalTheme(dynamicColor: Boolean = false, content: @Composable () -> Uni
         dynamicColor -> dynamicLightColorScheme(context)
         else -> notionColorScheme(dark)
     }
-    MaterialTheme(colorScheme = scheme, typography = NotionTypography, shapes = NotionShapes, content = content)
+    CompositionLocalProvider(LocalDarkTheme provides dark) {
+        MaterialExpressiveTheme(
+            colorScheme = scheme,
+            motionScheme = MotionScheme.standard(),
+            shapes = NotionShapes,
+            typography = NotionTypography,
+            content = content,
+        )
+    }
 }
+
+/** 테마가 정한 다크 여부. 테마 밖(미리보기·시험)에서는 null이라 시스템 값을 쓴다. */
+private val LocalDarkTheme = staticCompositionLocalOf<Boolean?> { null }
+
+/**
+ * 지금 테마가 다크인지(AX-12). 배경 밝기로 짐작하지 않는다: Material You 배경색은 다크에서도 밝기가 들쭉날쭉하다.
+ * 일정 색처럼 테마와 따로 정한 색의 밝은·어두운 판을 고를 때 쓴다.
+ */
+val isAppInDarkTheme: Boolean
+    @Composable @ReadOnlyComposable
+    get() = LocalDarkTheme.current ?: isSystemInDarkTheme()
 
 /** 노션 문서 색 구성(Material You를 끈 기본 색). 위젯 설정 화면도 같은 값을 쓴다. */
 fun notionColorScheme(dark: Boolean): ColorScheme = if (dark) NotionDark else NotionLight

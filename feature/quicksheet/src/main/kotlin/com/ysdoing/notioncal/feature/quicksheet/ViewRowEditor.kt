@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.ysdoing.notioncal.core.designsystem.BottomCta
+import com.ysdoing.notioncal.core.designsystem.SheetMenuItem
+import com.ysdoing.notioncal.core.designsystem.SheetScaffold
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -77,11 +79,40 @@ fun ViewRowEditor(
     val dirty = changedValues(columns, initial, edits).isNotEmpty()
     LaunchedEffect(dirty) { onDirtyChange(dirty) }
 
-    Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp + bottomInset),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) } // 다시 만들어진 뒤 '저장 중'으로 남지 않게 저장하지 않는다
+    var failure by rememberSaveable { mutableIntStateOf(0) } // 실패 문구의 문자열 자원(0이면 없음)
+    var confirmTrash by rememberSaveable { mutableStateOf(false) }
+    val canSave = dirty && invalid.isEmpty()
+    // UX-15: 저장은 아래 고정 주 버튼, 노션에서 열기·지우기는 더보기 메뉴(지우기는 error 색, 확인 대화상자를 거친다).
+    val openLabel = stringResource(R.string.qs_open_in_notion)
+    val deleteLabel = stringResource(R.string.qs_delete)
+    val menu = buildList {
+        if (row.url.isNotBlank()) add(SheetMenuItem(openLabel) { actions.onOpen(row.url) })
+        add(SheetMenuItem(deleteLabel, destructive = true) { confirmTrash = true })
+    }
+    SheetScaffold(
+        modifier = modifier.padding(bottom = bottomInset),
+        title = {
+            Text(rowTitle(board, row).ifBlank { stringResource(R.string.vre_untitled) }, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        },
+        menu = menu,
+        bottomCta = {
+            BottomCta(
+                stringResource(R.string.qs_save),
+                onClick = {
+                    scope.launch {
+                        saving = true
+                        failure = 0
+                        val saved = actions.onSave(changedValues(columns, initial, edits))
+                        saving = false
+                        if (saved) actions.onClose() else failure = R.string.vre_save_failed
+                    }
+                },
+                enabled = canSave && !saving,
+            )
+        },
     ) {
-        Text(rowTitle(board, row).ifBlank { stringResource(R.string.vre_untitled) }, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         props.forEach { prop ->
             when (prop) {
                 is RowProp.Editable -> key(prop.column.id) {
@@ -95,60 +126,8 @@ fun ViewRowEditor(
                 is RowProp.Locked -> LockedProp(prop)
             }
         }
-        EditorActions(row.url, dirty && invalid.isEmpty(), dirty, { actions.onSave(changedValues(columns, initial, edits)) }, actions)
-    }
-}
-
-/**
- * ED-03·UX-08: 저장은 폭 전체 주 버튼, 열기·휴지통은 그 아래 줄(줄바꿈)에 떨어뜨리고 휴지통은 error 색이다.
- * 저장은 [save]가 true일 때만 닫고, 아니면 시트를 열어 둔 채 알린다. 휴지통은 확인 대화상자를 거친다.
- * 액션 버튼(IX-07)은 저장 위에 한 줄로 둔다. 고친 값이 저장 전이면([dirty]) 액션이 그 값을 덮어 버리니 막고 이유를 알린다.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun EditorActions(url: String, canSave: Boolean, dirty: Boolean, save: suspend () -> Boolean, actions: ViewRowActions) {
-    val onClose = actions.onClose
-    var saving by remember { mutableStateOf(false) } // 다시 만들어진 뒤 '저장 중'으로 남지 않게 저장하지 않는다
-    var failure by rememberSaveable { mutableIntStateOf(0) } // 실패 문구의 문자열 자원(0이면 없음)
-    var confirmTrash by rememberSaveable { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    if (failure != 0) Text(stringResource(failure), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-    if (actions.actions.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            actions.actions.forEach { action ->
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            saving = true
-                            failure = 0
-                            val applied = actions.onAction(action)
-                            saving = false
-                            if (applied) onClose() else failure = R.string.vre_action_failed
-                        }
-                    },
-                    enabled = !dirty && !saving,
-                ) { Text(action.name) }
-            }
-        }
-        if (dirty) Text(stringResource(R.string.vre_action_dirty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    Button(
-        onClick = {
-            scope.launch {
-                saving = true
-                failure = 0
-                val saved = save()
-                saving = false
-                if (saved) onClose() else failure = R.string.vre_save_failed
-            }
-        },
-        enabled = canSave && !saving,
-        modifier = Modifier.fillMaxWidth(),
-    ) { Text(stringResource(R.string.qs_save)) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (url.isNotBlank()) TextButton(onClick = { actions.onOpen(url) }) { Text(stringResource(R.string.qs_open_in_notion)) }
-        // 일정 편집·가계부와 같은 '삭제'(확인 대화상자도 같은 문구).
-        TextButton(onClick = { confirmTrash = true }) { Text(stringResource(R.string.qs_delete), color = MaterialTheme.colorScheme.error) }
+        if (failure != 0) Text(stringResource(failure), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        ActionButtons(dirty, saving, actions, onBusy = { saving = it }, onFailure = { failure = it })
     }
     if (confirmTrash) {
         AlertDialog(
@@ -160,13 +139,41 @@ private fun EditorActions(url: String, canSave: Boolean, dirty: Boolean, save: s
                     confirmTrash = false
                     scope.launch {
                         actions.onTrash()
-                        onClose()
+                        actions.onClose()
                     }
                 }) { Text(stringResource(R.string.qs_delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmTrash = false }) { Text(stringResource(R.string.qs_cancel)) } },
         )
     }
+}
+
+/**
+ * IX-07 액션 버튼: 내용 맨 아래 한 줄. 고친 값이 저장 전이면([dirty]) 액션이 그 값을 덮어 버리니 막고 이유를 알린다.
+ * 보기 행 지우기는 위젯 체크처럼 되돌리기 줄을 띄울 자리가 없어(시트가 곧 닫힌다) 확인 대화상자를 그대로 둔다.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ActionButtons(dirty: Boolean, saving: Boolean, actions: ViewRowActions, onBusy: (Boolean) -> Unit, onFailure: (Int) -> Unit) {
+    if (actions.actions.isEmpty()) return
+    val scope = rememberCoroutineScope()
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        actions.actions.forEach { action ->
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        onBusy(true)
+                        onFailure(0)
+                        val applied = actions.onAction(action)
+                        onBusy(false)
+                        if (applied) actions.onClose() else onFailure(R.string.vre_action_failed)
+                    }
+                },
+                enabled = !dirty && !saving,
+            ) { Text(action.name) }
+        }
+    }
+    if (dirty) Text(stringResource(R.string.vre_action_dirty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** 시트 머리에 쓸 행 제목: 제목 속성의 표시 글자(제목 속성이 보기에 없으면 첫 칸). */

@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -134,11 +134,11 @@ fun LedgerScreen(board: LedgerBoard?, actions: LedgerActions, openDate: LocalDat
                     val onAdd = actions.onAdd
                     if (board?.registered == true && onAdd != null) {
                         IconButton(onClick = { onAdd(board.today) }) {
-                            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.ledger_add))
+                            Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.ledger_add))
                         }
                     }
                     IconButton(onClick = actions.onOpenSettings) {
-                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.ledger_settings))
+                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.ledger_settings))
                     }
                 },
             )
@@ -206,7 +206,7 @@ private fun EmptyLedger(onOpenSettings: () -> Unit, modifier: Modifier) {
 private fun MonthNav(month: YearMonth, onShift: (Long) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { onShift(-1) }) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.ledger_prev))
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = stringResource(R.string.ledger_prev))
         }
         Text(
             stringResource(R.string.ledger_month, month.year, month.monthValue),
@@ -215,7 +215,7 @@ private fun MonthNav(month: YearMonth, onShift: (Long) -> Unit) {
             textAlign = TextAlign.Center,
         )
         IconButton(onClick = { onShift(1) }) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.ledger_next))
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = stringResource(R.string.ledger_next))
         }
     }
 }

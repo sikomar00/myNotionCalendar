@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.feature.ledger
 
+import com.ysdoing.notioncal.core.designsystem.isAppInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -161,7 +161,7 @@ private fun DayCell(date: LocalDate, board: LedgerBoard, money: DayMoney, noSpen
 }
 
 private val isDark: Boolean
-    @Composable get() = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    @Composable get() = isAppInDarkTheme // AX-12: 테마 값으로
 
 /** 수입 초록(DesignTokens.INCOME). */
 @Composable

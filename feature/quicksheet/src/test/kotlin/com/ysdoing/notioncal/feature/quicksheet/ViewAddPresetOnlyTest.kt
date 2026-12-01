@@ -52,7 +52,7 @@ class ViewAddPresetOnlyTest {
     fun theSheetOnlyOffersToSaveThePreset() {
         show()
         compose.onNodeWithText("빠른 추가 만들기").assertExists()
-        compose.onNodeWithText("추가").assertDoesNotExist()
+        compose.onNodeWithText("추가하기").assertDoesNotExist()
         compose.onNodeWithText("오늘").assertDoesNotExist() // 날짜 칩 없음
         compose.onNodeWithText("빠른 추가로 저장").assertExists()
     }

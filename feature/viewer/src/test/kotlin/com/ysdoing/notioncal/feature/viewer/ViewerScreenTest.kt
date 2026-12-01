@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.feature.viewer
 
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -54,7 +55,8 @@ class ViewerScreenTest {
         compose.onNodeWithText("저장하기").assertDoesNotExist() // 시트는 행을 누르기 전에는 없다
         compose.onNodeWithContentDescription("운동, 편집").performClick()
         compose.onNodeWithText("저장하기").assertExists()
-        compose.onNodeWithText("노션에서 열기").performScrollTo().performClick()
+        compose.onNodeWithTag("sheetMenu").performClick()
+        compose.onNodeWithText("노션에서 열기").performClick()
         assertEquals(listOf("https://notion.so/p2"), opened)
     }
 
@@ -63,6 +65,7 @@ class ViewerScreenTest {
         val noUrl = listOf(ViewRow("p3", "", listOf("주소 없음", ""), typed = mapOf("t" to JsonPrimitive("주소 없음"))))
         compose.setContent { MaterialTheme { ViewerContent(ViewerState.Ready(board(noUrl)), onBack = {}, onOpen = {}) } }
         compose.onNodeWithContentDescription("주소 없음, 편집").performClick()
+        compose.onNodeWithTag("sheetMenu").performClick() // 열기·지우기는 더보기 메뉴(UX-15)
         compose.onNodeWithText("노션에서 열기").assertDoesNotExist()
         compose.onNodeWithText("지우기").assertExists()
     }
@@ -75,7 +78,7 @@ class ViewerScreenTest {
         }
         compose.onNodeWithContentDescription("장보기, 편집").performClick()
         compose.onNodeWithText("일").performClick() // 분류를 '일'로
-        compose.onNodeWithText("저장하기").performScrollTo().performClick()
+        compose.onNodeWithText("저장하기").performClick()
         assertEquals(listOf<Pair<String, Map<String, JsonElement>>>("p1" to mapOf("c" to JsonPrimitive("w"))), saved)
         compose.onNodeWithText("저장하기").assertDoesNotExist() // 저장하면 시트가 닫힌다
     }
@@ -87,7 +90,8 @@ class ViewerScreenTest {
             MaterialTheme { ViewerContent(ViewerState.Ready(board(rows)), onBack = {}, onOpen = {}, onTrash = { trashed += it }) }
         }
         compose.onNodeWithContentDescription("운동, 편집").performClick()
-        compose.onNodeWithText("지우기").performScrollTo().performClick()
+        compose.onNodeWithTag("sheetMenu").performClick()
+        compose.onNodeWithText("지우기").performClick()
         compose.onAllNodesWithText("지우기").onLast().performClick() // 확인 대화상자 쪽
         assertEquals(listOf("p2"), trashed)
     }

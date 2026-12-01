@@ -62,7 +62,7 @@ class ViewAddQuickInputTest {
     fun addingSavesTheTitleWithoutTheReadWordsAndTheValues() {
         show()
         type("내일 점심 12000 식비")
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         val (title, day, props) = saved.single()
         assertEquals("점심", title)
         assertEquals(today.plusDays(1), day)
@@ -75,7 +75,7 @@ class ViewAddQuickInputTest {
         type("점심 12000 식비")
         compose.onNodeWithText("금액 12000").performClick()
         compose.onNodeWithText("금액 12000").assertExists() // 꺼도 칩은 남아 다시 켤 수 있다
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         val (title, _, props) = saved.single()
         assertEquals("점심 12000", title)
         assertEquals(mapOf<String, JsonElement>("c1" to JsonPrimitive("o-food")), props)
@@ -87,7 +87,7 @@ class ViewAddQuickInputTest {
         type("점심 12000 식비")
         compose.onNodeWithText("금액 12000").performClick()
         compose.onNodeWithText("금액 12000").performClick()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals("점심", saved.single().first)
     }
 
@@ -98,7 +98,7 @@ class ViewAddQuickInputTest {
         compose.onNodeWithText("11/4").assertIsSelected()
         compose.onNodeWithText("오늘").performClick()
         compose.onNodeWithText("11/4").assertIsNotSelected() // 문장에서 읽은 날짜는 쓰이지 않으니 선택으로 보이면 안 된다
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(today, saved.single().second)
         assertEquals("내일 보고서", saved.single().first) // 읽지 않은 날짜 낱말은 제목에 남는다
     }
@@ -110,7 +110,7 @@ class ViewAddQuickInputTest {
         compose.onNodeWithText("날짜 없음").assertIsNotSelected() // 읽은 날짜가 쓰이는 동안은 그 칩이 선택이다
         compose.onNodeWithText("날짜 없음").performClick()
         compose.onNodeWithText("날짜 없음").assertIsSelected()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(null, saved.single().second)
         assertEquals("내일 보고서", saved.single().first)
     }
@@ -122,7 +122,7 @@ class ViewAddQuickInputTest {
         compose.onNodeWithText("오늘").performClick()
         compose.onNodeWithText("11/4").performClick()
         compose.onNodeWithText("11/4").assertIsSelected()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(today.plusDays(1), saved.single().second)
         assertEquals("보고서", saved.single().first)
     }
@@ -135,7 +135,7 @@ class ViewAddQuickInputTest {
         compose.onNodeWithText("1/5").performClick()
         compose.onNodeWithText("1/5").assertIsNotSelected() // 끈 칩은 남아 다시 켤 수 있다
         compose.onNodeWithText("금액 1.5").assertIsSelected() // 풀린 숫자는 금액으로 읽히고 보이는 칩이 있다
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(null, saved.single().second)
         assertEquals("마트 쇼핑", saved.single().first)
         assertEquals(mapOf<String, JsonElement>("n1" to JsonPrimitive(1.5)), saved.single().third)
@@ -146,7 +146,7 @@ class ViewAddQuickInputTest {
         show(withColumns = emptyList())
         type("점심 12000 식비")
         compose.onNodeWithText("금액 12000").assertDoesNotExist()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals("점심 12000 식비", saved.single().first)
     }
 
@@ -156,7 +156,7 @@ class ViewAddQuickInputTest {
         show(prefill)
         type("점심 12000 식비")
         compose.onNodeWithText("분류 식비").assertDoesNotExist()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         val (title, _, props) = saved.single()
         assertEquals("점심 식비", title)
         assertEquals(mapOf<String, JsonElement>("c1" to JsonPrimitive("o-move"), "n1" to JsonPrimitive(12000.0)), props)
@@ -167,7 +167,7 @@ class ViewAddQuickInputTest {
         show()
         type("12000 식비")
         compose.onNodeWithText("금액 12000").assertDoesNotExist()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals("12000 식비", saved.single().first)
     }
 }

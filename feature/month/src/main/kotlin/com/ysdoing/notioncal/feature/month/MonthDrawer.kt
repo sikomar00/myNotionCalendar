@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +58,7 @@ internal fun MonthDrawerContent(
                 label = { Text(stringResource(R.string.month_settings)) },
                 selected = false,
                 onClick = onSettings,
-                icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
                 modifier = itemPadding,
             )
         }

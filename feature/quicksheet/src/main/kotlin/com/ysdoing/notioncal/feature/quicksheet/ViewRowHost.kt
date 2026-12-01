@@ -1,16 +1,12 @@
 package com.ysdoing.notioncal.feature.quicksheet
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -25,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.ysdoing.notioncal.core.designsystem.SheetFrame
 import com.ysdoing.notioncal.core.designsystem.rememberDiscardGuard
 import com.ysdoing.notioncal.core.data.view.ViewBoard
 import com.ysdoing.notioncal.core.data.view.ViewRow
@@ -48,14 +45,12 @@ fun ViewRowHost(state: ViewRowState, actions: ViewRowActions) {
         ViewRowState.Loading -> Unit
         ViewRowState.Missing -> LaunchedEffect(Unit) { actions.onClose() }
         is ViewRowState.Ready -> {
-            BackHandler(onBack = requestClose)
             val maxHeight = (LocalConfiguration.current.screenHeightDp * SHEET_MAX_FRACTION).dp
-            BottomSheetFrame(onClose = requestClose, modifier = Modifier.testTag("viewRowScrim")) {
+            SheetFrame(onClose = requestClose, modifier = Modifier.testTag("viewRowScrim")) {
                 ViewRowEditor(
                     state.board, state.row, actions,
                     modifier = Modifier.heightIn(max = maxHeight),
                     onDirtyChange = { guard.dirty = it },
-                    bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                 )
             }
         }

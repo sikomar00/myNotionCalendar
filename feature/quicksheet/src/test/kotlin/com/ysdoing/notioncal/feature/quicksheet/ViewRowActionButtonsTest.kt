@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.feature.quicksheet
 
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -72,7 +73,7 @@ class ViewRowActionButtonsTest {
     @Test
     fun withoutActionsThereIsNoButtonRowAndNoHint() {
         show()
-        compose.onNodeWithText("저장하기").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("저장하기").assertIsNotEnabled()
         assertEquals(0, compose.onAllNodesWithText("내일로").fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText("먼저 변경을 저장해 주세요. 저장하면 액션을 쓸 수 있어요").fetchSemanticsNodes().size)
     }

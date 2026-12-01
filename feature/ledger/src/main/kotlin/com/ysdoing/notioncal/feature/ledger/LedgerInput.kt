@@ -4,26 +4,17 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +24,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,7 +37,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -59,7 +48,10 @@ import androidx.lifecycle.viewModelScope
 import com.ysdoing.notioncal.core.data.APP_ZONE
 import com.ysdoing.notioncal.core.data.AppIntents
 import com.ysdoing.notioncal.core.data.SettingsRepository
+import com.ysdoing.notioncal.core.designsystem.BottomCta
 import com.ysdoing.notioncal.core.designsystem.ReportDirty
+import com.ysdoing.notioncal.core.designsystem.SheetFrame
+import com.ysdoing.notioncal.core.designsystem.SheetScaffold
 import com.ysdoing.notioncal.core.designsystem.rememberDiscardGuard
 import com.ysdoing.notioncal.core.data.ledger.Flow
 import com.ysdoing.notioncal.core.data.ledger.LedgerAddResult
@@ -133,16 +125,22 @@ fun LedgerInputContent(
     // 대분류는 지금 고른 지출·수입으로 읽는다. 화면을 돌려 다시 만들어져도 되살린 '수입'에 지출 대분류가 붙지 않게.
     LaunchedEffect(Unit) { onFlowChange(flow) }
 
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val weekday = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.KOREAN)
-        val kind = stringResource(if (date.isAfter(today)) R.string.ledger_input_planned else R.string.ledger_input_actual)
+    val weekday = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.KOREAN)
+    val kind = stringResource(if (date.isAfter(today)) R.string.ledger_input_planned else R.string.ledger_input_actual)
+    // UX-15: 저장은 아래 고정 주 버튼(키보드가 열리면 그 위). 닫기는 끌개·바깥·뒤로 가기([onCancel]은 시트 틀이 부른다).
+    SheetScaffold(
+        modifier = modifier,
         // 날짜 옆 작은 꼬리표로 '예정'·'앱입력'을 보인다(가운뎃점으로 잇지 않음).
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.ledger_input_title, date.monthValue, date.dayOfMonth, weekday), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
-                Text(kind, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.ledger_input_title, date.monthValue, date.dayOfMonth, weekday), style = MaterialTheme.typography.titleLarge)
+                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Text(kind, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-        }
+        },
+        bottomCta = { BottomCta(stringResource(R.string.ledger_input_save), onClick = { onSave(amount, flow, picked, title) }, enabled = amount > 0) },
+    ) {
         SingleChoiceSegmentedButtonRow {
             listOf(Flow.OUT to R.string.ledger_input_out, Flow.IN to R.string.ledger_input_in).forEachIndexed { index, (value, label) ->
                 SegmentedButton(
@@ -183,10 +181,6 @@ fun LedgerInputContent(
             keyboardActions = KeyboardActions(onDone = { if (amount > 0) onSave(amount, flow, picked, title) }),
         )
         if (noLedger) Text(stringResource(R.string.ledger_input_no_ledger), color = MaterialTheme.colorScheme.error)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onCancel) { Text(stringResource(R.string.ledger_input_cancel)) }
-            Button(onClick = { onSave(amount, flow, picked, title) }, enabled = amount > 0) { Text(stringResource(R.string.ledger_input_save)) }
-        }
     }
 }
 
@@ -215,32 +209,20 @@ class LedgerInputActivity : ComponentActivity() {
                 val categories by viewModel.categories.collectAsStateWithLifecycle()
                 val result by viewModel.result.collectAsStateWithLifecycle()
                 LaunchedEffect(result) { if (result == LedgerAddResult.SAVED) finish() }
-                // ED-04: 금액이나 내용을 적다 만 채로 바깥 누르기·뒤로 가기로 닫으면 '변경을 버릴까요?'를 먼저 묻는다('취소'는 바로 닫는다).
+                // ED-04: 금액이나 내용을 적다 만 채로 바깥 누르기·밀어 닫기·뒤로 가기로 닫으면 '변경을 버릴까요?'를 먼저 묻는다.
                 val guard = rememberDiscardGuard(onClose = ::finish)
                 val requestClose = { if (guard.mayClose()) finish() }
-                BackHandler(onBack = requestClose)
-                Box(
-                    Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { requestClose() },
-                    contentAlignment = Alignment.BottomCenter,
-                ) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().imePadding()
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { },
-                        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-                        tonalElevation = 6.dp,
-                    ) {
-                        LedgerInputContent(
-                            date = date,
-                            today = today,
-                            categories = categories,
-                            onFlowChange = viewModel::loadCategories,
-                            onSave = { amount, flow, category, title -> viewModel.save(date, amount, flow, category, title) },
-                            onCancel = ::finish,
-                            modifier = Modifier.navigationBarsPadding().padding(top = 8.dp),
-                            noLedger = result == LedgerAddResult.NO_LEDGER,
-                            onDirtyChange = { guard.dirty = it },
-                        )
-                    }
+                SheetFrame(onClose = requestClose) {
+                    LedgerInputContent(
+                        date = date,
+                        today = today,
+                        categories = categories,
+                        onFlowChange = viewModel::loadCategories,
+                        onSave = { amount, flow, category, title -> viewModel.save(date, amount, flow, category, title) },
+                        onCancel = ::finish,
+                        noLedger = result == LedgerAddResult.NO_LEDGER,
+                        onDirtyChange = { guard.dirty = it },
+                    )
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.widget
 
+import com.ysdoing.notioncal.core.designsystem.NotionCalTheme
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
@@ -9,7 +10,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -60,9 +60,6 @@ import com.ysdoing.notioncal.core.designsystem.RadioRow
 import com.ysdoing.notioncal.core.designsystem.SwitchRow
 import com.ysdoing.notioncal.core.designsystem.WeatherAttribution
 import com.ysdoing.notioncal.core.designsystem.selectableRow
-import com.ysdoing.notioncal.core.designsystem.NotionShapes
-import com.ysdoing.notioncal.core.designsystem.NotionTypography
-import com.ysdoing.notioncal.core.designsystem.notionColorScheme
 import kotlinx.coroutines.withContext
 import com.ysdoing.notioncal.core.data.WidgetTab
 
@@ -95,7 +92,7 @@ class WidgetConfigActivity : ComponentActivity() {
         val deps = WidgetDependencies.from(this)
         val previewSize = widgetSize()
         setContent {
-            MaterialTheme(colorScheme = notionColorScheme(isSystemInDarkTheme()), typography = NotionTypography, shapes = NotionShapes) {
+            NotionCalTheme {
                 Surface(Modifier.fillMaxSize()) {
                     ConfigScreen(deps, previewSize, onSaved = ::finishSaved)
                 }

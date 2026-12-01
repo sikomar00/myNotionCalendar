@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -127,7 +127,7 @@ internal fun ReminderSection(
                 selected = false,
                 onClick = { removing = minutes },
                 label = { Text(label) },
-                trailingIcon = { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.settings_reminders_remove, label)) },
+                trailingIcon = { Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.settings_reminders_remove, label)) },
             )
         }
         AssistChip(onClick = { adding = true }, label = { Text(stringResource(R.string.settings_reminders_add)) })

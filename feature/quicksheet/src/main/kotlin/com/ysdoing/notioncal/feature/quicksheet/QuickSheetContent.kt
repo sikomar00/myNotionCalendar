@@ -1,14 +1,11 @@
 package com.ysdoing.notioncal.feature.quicksheet
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,19 +20,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.flow.map
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.material3.Surface
-import androidx.compose.foundation.layout.heightIn
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ysdoing.notioncal.core.data.EditableEvent
+import com.ysdoing.notioncal.core.designsystem.SheetScaffold
+import com.ysdoing.notioncal.core.designsystem.UndoBar
 import com.ysdoing.notioncal.core.designsystem.rememberDiscardGuard
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 /** 퀵 시트가 처음 보여줄 화면. */
@@ -51,7 +49,7 @@ sealed interface QuickSheetStart {
 }
 
 /**
- * 퀵 시트 본문. 위젯에서 여는 반투명 Activity와 앱의 날짜 시트(MV-04)가 같이 쓴다.
+ * 퀵 시트 본문. 위젯에서 여는 반투명 Activity와 앱의 날짜 시트(MV-04)가 같이 쓴다. 배치는 공용 [SheetScaffold](UX-15).
  * [onFinished]: 추가·편집·삭제를 마친 뒤(추가 모드·편집 모드에서 시트를 닫을 때) 부른다.
  */
 @Composable
@@ -61,12 +59,17 @@ fun QuickSheetContent(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier,
     autoFocus: Boolean = true,
-    /** 스크롤 내용 맨 아래 여백(시트가 내비게이션 바와 겹칠 때). */
+    /** 시트 맨 아래 여백(시트 창이 내비게이션 바 높이를 모를 때, 앱의 날짜 시트). */
     bottomInset: Dp = 0.dp,
+    /** 시트 높이가 정해져 있는지(앱의 날짜 시트). 그러면 편집의 저장 버튼을 맨 아래에 붙인다. */
+    fillHeight: Boolean = false,
     /** ED-04: 편집·추가 중 저장하지 않은 내용이 있는지. 시트를 닫기 전에 '변경을 버릴까요?'를 묻는 데 쓴다. */
     onDirtyChange: (Boolean) -> Unit = {},
-    /** UX-16: 편집으로 연 시트에서 지워 시트가 닫힐 때 되돌리기를 시트 밖(달력 스낵바)에 맡긴다. 날짜 목록에서는 시트 안 줄로 보인다. */
-    onTrashedUndo: (undo: () -> Unit) -> Unit = {},
+    /**
+     * UX-16: 편집으로 연 시트에서 지워 시트가 닫힐 때 되돌리기를 시트 밖(달력 스낵바)에 맡긴다. null이면(위젯 시트) 시트 안에
+     * 되돌리기 줄을 4초 보이고 닫는다. 날짜 목록에서 연 일정은 어느 쪽이든 목록 위 줄로 보인다.
+     */
+    onTrashedUndo: ((undo: () -> Unit) -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     // 날짜 모드에서 일정을 누르면 같은 시트 안에서 편집으로 넘어가고, 뒤로 가면 목록으로 돌아온다.
@@ -81,79 +84,111 @@ fun QuickSheetContent(
     }
     val sources by viewModel.sources.collectAsStateWithLifecycle()
     val defaultSource by viewModel.defaultSourceId.collectAsStateWithLifecycle()
+    val sheetModifier = modifier.padding(bottom = bottomInset)
 
-    // 일정이 많은 날·속성 편집기가 많은 일정도 끝까지 보이게 시트 안에서 스크롤한다.
-    Column(
-        modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 16.dp + bottomInset),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        val pageId = editing
-        if (pageId != null) {
-            // 읽는 중(null)과 일정이 없음(Found(null))을 가른다: 없으면 안내와 닫기를 보인다(빈 시트만 남지 않게).
-            val lookup by remember(pageId) { viewModel.observeEvent(pageId).map(::Found) }.collectAsState(null)
-            val item = lookup?.item
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (start !is QuickSheetStart.Edit) {
-                    IconButton(onClick = { leave { editing = null } }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.qs_back))
-                    }
+    val pageId = editing
+    if (pageId != null) {
+        // 읽는 중(null)과 일정이 없음(Found(null))을 가른다: 없으면 안내와 닫기를 보인다(빈 시트만 남지 않게).
+        val lookup by remember(pageId) { viewModel.observeEvent(pageId).map(::Found) }.collectAsState(null)
+        val current = lookup?.item
+        val pinnedIds by viewModel.pinnedDdays.collectAsStateWithLifecycle()
+        val back = { if (start is QuickSheetStart.Edit) onFinished() else editing = null }
+        val backIcon: (@Composable () -> Unit)? = if (start !is QuickSheetStart.Edit) {
+            {
+                IconButton(onClick = { leave { editing = null } }) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.qs_back))
                 }
-                Text(stringResource(R.string.qs_edit_title), style = MaterialTheme.typography.titleLarge)
             }
-            val current = item
-            val pinnedIds by viewModel.pinnedDdays.collectAsStateWithLifecycle()
-            val back = { if (start is QuickSheetStart.Edit) onFinished() else editing = null }
-            // 직접 지우는 중에는 일정이 먼저 사라져도 '찾을 수 없음'을 띄우지 않는다(시트가 곧 닫힌다).
-            var trashing by remember(pageId) { mutableStateOf(false) }
-            if (lookup != null && current == null && !trashing) {
+        } else {
+            null
+        }
+        // 직접 지우는 중에는 일정이 먼저 사라져도 '찾을 수 없음'을 띄우지 않는다(시트가 곧 닫히거나 되돌린다).
+        var trashing by remember(pageId) { mutableStateOf(false) }
+        // 위젯 시트(편집으로 연 시트)에서 지운 뒤 시트 안에 보이는 되돌리기.
+        var trashedHere by remember(pageId) { mutableStateOf<TrashUndo?>(null) }
+        LaunchedEffect(current != null) { if (current != null && trashedHere == null) trashing = false }
+        val undoHere = trashedHere
+        when {
+            undoHere != null -> SheetScaffold(sheetModifier) {
+                UndoBar(stringResource(R.string.qs_trashed), onUndo = {
+                    viewModel.undoTrash(undoHere)
+                    trashedHere = null
+                })
+                LaunchedEffect(undoHere) {
+                    delay(QuickSheetViewModel.UNDO_SHOWN_MS)
+                    onFinished()
+                }
+            }
+            current != null -> EventEditorForm(
+                item = current,
+                onSave = { change ->
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm) // UX-14
+                    viewModel.save(pageId, change, onSaved = back)
+                },
+                onDelete = {
+                    trashing = true
+                    viewModel.trash(pageId) { undo ->
+                        when {
+                            undo == null || start !is QuickSheetStart.Edit -> back()
+                            onTrashedUndo != null -> {
+                                back()
+                                onTrashedUndo { viewModel.undoTrash(undo) }
+                            }
+                            else -> trashedHere = undo
+                        }
+                    }
+                },
+                pinned = viewModel.isDdayPinned(pageId, pinnedIds),
+                onPinChange = { viewModel.setDdayPinned(pageId, it) },
+                onDirtyChange = reportDirty,
+                navigationIcon = backIcon,
+                fillHeight = fillHeight,
+                modifier = sheetModifier,
+            )
+            lookup != null && !trashing -> SheetScaffold(
+                sheetModifier,
+                title = { Text(stringResource(R.string.qs_edit_title), style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = backIcon,
+            ) {
                 Text(stringResource(R.string.qs_event_missing), style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = back) { Text(stringResource(R.string.qs_close)) }
             }
-            if (current != null) {
-                EventEditorForm(
-                    item = current,
-                    onSave = { change ->
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm) // UX-14
-                        viewModel.save(pageId, change, onSaved = back)
-                    },
-                    onDelete = {
-                        trashing = true
-                        viewModel.trash(pageId) { undo ->
-                            back()
-                            if (undo != null && start is QuickSheetStart.Edit) onTrashedUndo { viewModel.undoTrash(undo) }
-                        }
-                    },
-                    pinned = viewModel.isDdayPinned(pageId, pinnedIds),
-                    onPinChange = { viewModel.setDdayPinned(pageId, it) },
-                    onDirtyChange = reportDirty,
-                )
-            }
-            return@Column
+            else -> Unit
         }
-        when (start) {
-            is QuickSheetStart.Add -> {
-                Text(stringResource(R.string.qs_add_title), style = MaterialTheme.typography.titleLarge)
-                AddForm(
-                    start.date, sources, defaultSource, autoFocus = autoFocus,
-                    onAdd = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm) // UX-14
-                        viewModel.add(it, onAdded = onFinished)
-                    },
-                    onAddRepeated = { viewModel.addAll(it, onAdded = onFinished) },
-                    onDirtyChange = reportDirty,
-                )
-            }
-            is QuickSheetStart.Day -> {
-                LaunchedEffect(start.date) { viewModel.showDay(start.date) }
-                // 지금 연 날짜의 값만 쓴다(다른 날을 열면 첫 화면에 직전 날의 값이 남아 있다).
-                val events = viewModel.dayEvents.collectAsStateWithLifecycle().value.on(start.date, emptyList())
-                val holiday = viewModel.dayHoliday.collectAsStateWithLifecycle().value.on(start.date, null)
+        return
+    }
+    when (start) {
+        is QuickSheetStart.Add -> SheetScaffold(
+            sheetModifier,
+            title = { Text(stringResource(R.string.qs_add_title), style = MaterialTheme.typography.titleLarge) },
+        ) {
+            // 빠른 추가는 입력칸 옆 '추가'(키보드 완료와 같다)로 연속 입력한다: 아래 고정 버튼 대신 입력 줄 안에 둔다.
+            AddForm(
+                start.date, sources, defaultSource, autoFocus = autoFocus,
+                onAdd = {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm) // UX-14
+                    viewModel.add(it, onAdded = onFinished)
+                },
+                onAddRepeated = { viewModel.addAll(it, onAdded = onFinished) },
+                onDirtyChange = reportDirty,
+            )
+        }
+        is QuickSheetStart.Day -> {
+            LaunchedEffect(start.date) { viewModel.showDay(start.date) }
+            // 지금 연 날짜의 값만 쓴다(다른 날을 열면 첫 화면에 직전 날의 값이 남아 있다).
+            val events = viewModel.dayEvents.collectAsStateWithLifecycle().value.on(start.date, emptyList())
+            val holiday = viewModel.dayHoliday.collectAsStateWithLifecycle().value.on(start.date, null)
+            val weather = viewModel.dayWeather.collectAsStateWithLifecycle().value.on(start.date, DayWeather())
+            SheetScaffold(
+                sheetModifier,
                 // 공휴일 이름은 날짜 옆에 따로(일요일 빨강), 가운뎃점으로 잇지 않는다.
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(dayTitle(start.date), style = MaterialTheme.typography.titleLarge)
-                    holiday?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error) }
-                }
-                val weather = viewModel.dayWeather.collectAsStateWithLifecycle().value.on(start.date, DayWeather())
+                title = {
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(dayTitle(start.date), style = MaterialTheme.typography.titleLarge)
+                        holiday?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error) }
+                    }
+                },
+            ) {
                 if (!weather.isEmpty) DayWeatherStrip(weather)
                 AddForm(
                     start.date, sources, defaultSource, autoFocus = autoFocus,
@@ -167,7 +202,7 @@ fun QuickSheetContent(
                 HorizontalDivider()
                 // UX-16: 목록에서 연 일정을 지우고 돌아오면 목록 위에 되돌리기 줄.
                 viewModel.trashed.collectAsStateWithLifecycle().value?.let { undo ->
-                    UndoRow(stringResource(R.string.qs_trashed), onUndo = { viewModel.undoTrash(undo) })
+                    UndoBar(stringResource(R.string.qs_trashed), onUndo = { viewModel.undoTrash(undo) })
                 }
                 DayList(
                     events = events,
@@ -180,26 +215,8 @@ fun QuickSheetContent(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            is QuickSheetStart.Edit -> Unit // 위에서 처리
         }
-    }
-}
-
-/** UX-16: 되돌리기 줄(스낵바와 같은 모양, 시트 안이라 스낵바 자리 대신 목록 위에 둔다). */
-@Composable
-private fun UndoRow(message: String, onUndo: () -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        shape = MaterialTheme.shapes.small,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            TextButton(onClick = onUndo, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.qs_undo), color = MaterialTheme.colorScheme.inversePrimary)
-            }
-        }
+        is QuickSheetStart.Edit -> Unit // 위에서 처리
     }
 }
 

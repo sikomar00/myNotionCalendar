@@ -3,7 +3,6 @@ package com.ysdoing.notioncal.feature.quicksheet
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +43,7 @@ import com.ysdoing.notioncal.core.data.view.ViewColumn
 import com.ysdoing.notioncal.core.data.view.ViewRepository
 import com.ysdoing.notioncal.core.data.view.ViewWriter
 import com.ysdoing.notioncal.core.designsystem.NotionCalTheme
+import com.ysdoing.notioncal.core.designsystem.SheetFrame
 import com.ysdoing.notioncal.core.designsystem.RadioRow
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -73,7 +72,7 @@ sealed interface ViewChoiceState {
 @Composable
 fun ViewChoiceContent(rowTitle: String, column: ViewColumn, currentId: String?, onPick: (String?) -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
     Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(rowTitle.ifBlank { stringResource(R.string.vre_untitled) }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -128,11 +127,10 @@ class ViewChoiceActivity : ComponentActivity() {
                 val viewModel: ViewChoiceViewModel = hiltViewModel()
                 val state by remember(viewId, pageId, propId) { viewModel.state(viewId, pageId, propId) }.collectAsStateWithLifecycle(ViewChoiceState.Loading)
                 val scope = rememberCoroutineScope()
-                BackHandler(onBack = ::finish)
                 when (val current = state) {
                     ViewChoiceState.Loading -> Unit
                     ViewChoiceState.Missing -> LaunchedEffect(Unit) { finish() }
-                    is ViewChoiceState.Ready -> BottomSheetFrame(onClose = ::finish) {
+                    is ViewChoiceState.Ready -> SheetFrame(onClose = ::finish) {
                         ViewChoiceContent(
                             current.rowTitle, current.column, current.currentId,
                             onPick = { id ->
@@ -143,7 +141,7 @@ class ViewChoiceActivity : ComponentActivity() {
                                     }
                                 },
                             onCancel = ::finish,
-                            modifier = Modifier.navigationBarsPadding().heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.6f).dp),
+                            modifier = Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.6f).dp),
                         )
                     }
                 }

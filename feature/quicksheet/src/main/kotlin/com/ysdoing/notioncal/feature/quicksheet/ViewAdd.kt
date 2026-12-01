@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.ysdoing.notioncal.core.designsystem.BottomCta
+import com.ysdoing.notioncal.core.designsystem.SheetFrame
+import com.ysdoing.notioncal.core.designsystem.SheetMenuItem
+import com.ysdoing.notioncal.core.designsystem.SheetScaffold
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -172,7 +175,10 @@ class ViewAddViewModel @Inject constructor(
     }
 }
 
-/** 새 항목 입력 내용: 제목(바로 포커스), 날짜 칩(없음·오늘·내일·직접 고르기, 날짜 열이 있는 보기만), 입력 양식의 속성, 취소·추가. */
+/**
+ * 새 항목 입력 내용: 제목(바로 포커스), 날짜 칩(없음·오늘·내일·직접 고르기, 날짜 열이 있는 보기만), 입력 양식의 속성, 아래 고정 '추가하기'.
+ * [onCancel]은 시트 틀(끌개·바깥·뒤로 가기)이 부른다. 여기에는 닫기 버튼을 두지 않는다(UX-15).
+ */
 @Composable
 fun ViewAddContent(
     viewName: String,
@@ -232,11 +238,29 @@ fun ViewAddContent(
     val savePreset: () -> Unit = { onSavePreset?.let { store -> scope.launch { presetSaved = store(quick.title.trim(), allProps) } } }
     val done = { if (presetOnly) { if (title.isNotBlank()) savePreset() } else save() }
 
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(if (presetOnly) R.string.view_add_preset_title else R.string.view_add_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        if (viewName.isNotBlank()) {
-            Text(viewName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    // UX-15: 주 동작(추가하기, 프리셋 만들기면 프리셋 저장)은 아래 고정 버튼, '프리셋으로 저장'은 더보기 메뉴. 닫기는 끌개·바깥·뒤로 가기.
+    val presetLabel = stringResource(R.string.view_add_preset_save)
+    // 프리셋 이름은 제목이라 제목을 적어야 고를 수 있다.
+    val menu = if (onSavePreset != null && !presetOnly) listOf(SheetMenuItem(presetLabel, enabled = title.isNotBlank()) { savePreset() }) else emptyList()
+    SheetScaffold(
+        modifier = modifier,
+        title = {
+            Column {
+                Text(stringResource(if (presetOnly) R.string.view_add_preset_title else R.string.view_add_title), style = MaterialTheme.typography.titleLarge)
+                if (viewName.isNotBlank()) {
+                    Text(viewName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        },
+        menu = menu,
+        bottomCta = {
+            if (presetOnly) {
+                BottomCta(presetLabel, onClick = { savePreset() }, enabled = title.isNotBlank() && onSavePreset != null)
+            } else {
+                BottomCta(stringResource(R.string.view_add_submit), onClick = { save() }, enabled = canSave)
+            }
+        },
+    ) {
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
@@ -269,19 +293,8 @@ fun ViewAddContent(
                 PropEditors(prefill.columns, current, change)
             }
         }
+        // AD-05: 위젯에서 연 시트면 지금 제목(= 프리셋 이름)과 값을 이 위젯의 프리셋으로 저장한다(더보기 메뉴). 프리셋 만들기 모드는 저장만 하고 항목은 만들지 않는다.
         PresetStatus(presetSaved)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            // AD-05: 위젯에서 연 시트면 지금 제목(= 프리셋 이름)과 값을 이 위젯의 프리셋으로 저장한다. 프리셋 만들기 모드는 저장만 하고 항목은 만들지 않는다.
-            if (onSavePreset != null && !presetOnly) {
-                TextButton(onClick = { savePreset() }, enabled = title.isNotBlank()) { Text(stringResource(R.string.view_add_preset_save)) }
-            }
-            TextButton(onClick = onCancel) { Text(stringResource(R.string.qs_cancel)) }
-            if (presetOnly) {
-                Button(onClick = { savePreset() }, enabled = title.isNotBlank() && onSavePreset != null) { Text(stringResource(R.string.view_add_preset_save)) }
-            } else {
-                Button(onClick = { save() }, enabled = canSave) { Text(stringResource(R.string.qs_add)) }
-            }
-        }
     }
     if (picking) {
         PickDateDialog(initialIso = pickedIso, onPicked = { iso -> pickedIso = iso; choice = DateChoice.PICK }, onDismiss = { picking = false })
@@ -325,14 +338,13 @@ class ViewAddActivity : ComponentActivity() {
                 val saving by viewModel.saving.collectAsStateWithLifecycle()
                 val failed by viewModel.failed.collectAsStateWithLifecycle()
                 LaunchedEffect(saved) { if (saved) finish() }
-                BottomSheetFrame(onClose = ::finish) {
+                SheetFrame(onClose = ::finish) {
                     ViewAddContent(
                         viewName = form.name,
                         hasDate = form.hasDate,
                         today = today,
                         onSave = { title, date, props -> viewModel.save(viewId, title, date, props) },
                         onCancel = ::finish,
-                        modifier = Modifier.navigationBarsPadding().padding(top = 8.dp),
                         canAdd = form.canCreate,
                         saving = saving,
                         failed = failed,

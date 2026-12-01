@@ -1,5 +1,8 @@
 package com.ysdoing.notioncal.feature.month
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.activity.compose.ReportDrawnWhen
@@ -14,7 +17,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -57,14 +60,10 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import kotlinx.coroutines.withTimeoutOrNull
-import com.ysdoing.notioncal.feature.quicksheet.QuickSheetViewModel
+import com.ysdoing.notioncal.core.designsystem.UndoSnackbarHost
+import com.ysdoing.notioncal.core.designsystem.rememberUndoState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -149,9 +148,7 @@ fun MonthRoute(
     }
     var sheet by rememberSaveable(stateSaver = SheetSaver) { mutableStateOf<QuickSheetStart?>(null) }
     // UX-16: 지우기·옮기기 뒤 되돌리기 스낵바(4초). 새 요청이 오면 앞의 것을 닫고 바꾼다.
-    val snackbar = remember { SnackbarHostState() }
-    var undo by remember { mutableStateOf<PendingUndo?>(null) }
-    val undoLabel = stringResource(R.string.month_undo)
+    val undo = rememberUndoState() // UX-16
     val trashedText = stringResource(R.string.month_trashed)
     val movedText = stringResource(R.string.month_moved)
     val haptic = LocalHapticFeedback.current
@@ -164,14 +161,6 @@ fun MonthRoute(
                 return Offset.Zero
             }
         }
-    }
-    LaunchedEffect(undo) {
-        val pending = undo ?: return@LaunchedEffect
-        val result = withTimeoutOrNull(QuickSheetViewModel.UNDO_SHOWN_MS) {
-            snackbar.showSnackbar(pending.message, actionLabel = undoLabel, duration = SnackbarDuration.Indefinite)
-        }
-        if (result == SnackbarResult.ActionPerformed) pending.action()
-        undo = null
     }
     var picking by rememberSaveable { mutableStateOf(false) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -227,7 +216,7 @@ fun MonthRoute(
                     onToday = { jumpTo(today) },
                 )
             },
-            snackbarHost = { SnackbarHost(snackbar) },
+            snackbarHost = { UndoSnackbarHost(undo) },
             floatingActionButton = {
                 AnimatedVisibility(fabVisible, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
                 FloatingActionButton(
@@ -235,17 +224,20 @@ fun MonthRoute(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.month_add_event))
+                    Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.month_add_event))
                 }
                 }
             },
         ) { padding ->
             Column(Modifier.padding(padding).fillMaxSize()) {
                 SyncStatusLine(header, weather, today)
-                Banner(header, BannerActions(onOpenSettings, onOpenConnectionSettings, onOpenDatabaseSettings))
-                WriteIssuesBanner(header, onAcknowledge = viewModel::acknowledgeConflicts)
-                SchemaBanner(header.schemaAlerts, onReconnect = onReconnect, onAcknowledge = viewModel::acknowledgeSchema)
-                topBanner()
+                // AX-08: 배너가 생기고 사라질 때 달력이 툭 밀리지 않게 높이를 부드럽게 바꾼다.
+                Column(Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())) {
+                    Banner(header, BannerActions(onOpenSettings, onOpenConnectionSettings, onOpenDatabaseSettings))
+                    WriteIssuesBanner(header, onAcknowledge = viewModel::acknowledgeConflicts)
+                    SchemaBanner(header.schemaAlerts, onReconnect = onReconnect, onAcknowledge = viewModel::acknowledgeSchema)
+                    topBanner()
+                }
                 PullToRefreshBox(
                     isRefreshing = header.syncing,
                     onRefresh = viewModel::refresh,
@@ -256,6 +248,13 @@ fun MonthRoute(
                 ) {
                     val openDay = { date: LocalDate -> sheet = QuickSheetStart.Day(date) }
                     val openEvent = { event: CalendarEvent -> sheet = QuickSheetStart.Edit(event.pageId) }
+                    // AX-08: 보기(월·주·3일·목록)를 바꾸면 겹쳐 바뀐다. 보기마다 스크롤·페이지 상태는 따로다.
+                    val motion = MaterialTheme.motionScheme
+                    AnimatedContent(
+                        targetState = view,
+                        transitionSpec = { fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
+                        label = "calendarView",
+                    ) { view ->
                     when (view) {
                         CalendarView.MONTH -> MonthPager(
                             initialFocus = focus, focus = focus, jump = jump, today = today, weekStart = weekStart,
@@ -264,7 +263,7 @@ fun MonthRoute(
                             onMove = { event, days ->
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm) // UX-14
                                 viewModel.move(event, days)
-                                undo = PendingUndo(movedText) { viewModel.restoreDate(event) }
+                                undo.show(movedText) { viewModel.restoreDate(event) }
                             },
                         )
                         CalendarView.WEEK, CalendarView.THREE_DAY -> key(view) {
@@ -281,6 +280,7 @@ fun MonthRoute(
                             onDayClick = openDay, onEventClick = openEvent, onFocusChange = { focus = it }, textScale = zoom,
                             bottomPadding = FAB_CLEARANCE,
                         )
+                    }
                     }
                 }
             }
@@ -302,13 +302,12 @@ fun MonthRoute(
     }
     sheet?.let { start ->
         key(start) {
-            DaySheet(start, onDismiss = { sheet = null }, onTrashedUndo = { action -> undo = PendingUndo(trashedText, action) })
+            DaySheet(start, onDismiss = { sheet = null }, onTrashedUndo = { action -> undo.show(trashedText, action) })
         }
     }
 }
 
 /** UX-16: 스낵바로 되돌릴 일 하나(같은 문구도 새 요청이면 다시 띄우도록 값 비교를 하지 않는 클래스). */
-private class PendingUndo(val message: String, val action: () -> Unit)
 
 /** AX-10: 떠 있는 + 버튼(56dp)과 아래 여백(16dp)에 조금 더한 높이. 목록·시간표·월 그리드 끝에 이만큼 비워 둔다. */
 private val FAB_CLEARANCE = 80.dp

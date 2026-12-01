@@ -37,16 +37,16 @@ class ViewAddContentTest {
     @Test
     fun addIsDisabledUntilThereIsATitle() {
         show()
-        compose.onNodeWithText("추가").assertIsNotEnabled()
+        compose.onNodeWithText("추가하기").assertIsNotEnabled()
         compose.onNodeWithText("제목").performTextInput("장보기")
-        compose.onNodeWithText("추가").assertIsEnabled()
+        compose.onNodeWithText("추가하기").assertIsEnabled()
     }
 
     @Test
     fun savesWithoutADateByDefault() {
         show()
         compose.onNodeWithText("제목").performTextInput("장보기")
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(listOf<Pair<String, LocalDate?>>("장보기" to null), saved)
     }
 
@@ -55,9 +55,9 @@ class ViewAddContentTest {
         show()
         compose.onNodeWithText("제목").performTextInput("보고서")
         compose.onNodeWithText("오늘").performClick()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         compose.onNodeWithText("내일").performClick()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(listOf<Pair<String, LocalDate?>>("보고서" to today, "보고서" to today.plusDays(1)), saved)
     }
 
@@ -78,7 +78,7 @@ class ViewAddContentTest {
     fun aDayTappedOnTheCalendarStartsTheSheetOnThatDate() {
         showFromDay(LocalDate.of(2026, 11, 20)) // Phase 12a VR-CAL: 캘린더 날짜 칸 → 새 항목 시트
         compose.onNodeWithText("제목").performTextInput("회의")
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(listOf<Pair<String, LocalDate?>>("회의" to LocalDate.of(2026, 11, 20)), saved)
     }
 
@@ -86,9 +86,9 @@ class ViewAddContentTest {
     fun theTappedDayBeatsADateReadFromTheTitleAndTheChipsCanStillChangeIt() {
         showFromDay(LocalDate.of(2026, 11, 20))
         compose.onNodeWithText("제목").performTextInput("내일 회의")
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         compose.onNodeWithText("오늘").performClick()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(listOf<Pair<String, LocalDate?>>("내일 회의" to LocalDate.of(2026, 11, 20), "내일 회의" to today), saved) // 직접 고른 날짜가 글의 '내일'을 이긴다
     }
 
@@ -101,11 +101,11 @@ class ViewAddContentTest {
     }
 
     @Test
-    fun cancelClosesWithoutSaving() {
+    fun thereIsNoCloseButtonTheSheetFrameCloses() {
+        // UX-15: 닫기는 시트 틀(끌개·바깥·뒤로 가기)이 맡는다. 내용에는 주 버튼 하나만.
         show()
-        compose.onNodeWithText("닫기").performClick()
-        assertEquals(1, cancelled)
-        assertEquals(emptyList<Pair<String, LocalDate?>>(), saved)
+        compose.onNodeWithText("닫기").assertDoesNotExist()
+        assertEquals(0, cancelled)
     }
 
     private fun showWith(canAdd: Boolean = true, saving: Boolean = false, failed: Boolean = false) {
@@ -121,14 +121,14 @@ class ViewAddContentTest {
         showWith(canAdd = false)
         compose.onNodeWithText("이 보기에서는 새 항목을 만들 수 없어요. 위젯을 새로고침한 뒤 다시 해 주세요").assertExists()
         compose.onNodeWithText("제목").performTextInput("장보기")
-        compose.onNodeWithText("추가").assertIsNotEnabled()
+        compose.onNodeWithText("추가하기").assertIsNotEnabled()
     }
 
     @Test
     fun addIsDisabledWhileSavingSoADoubleTapMakesOneItem() {
         showWith(saving = true)
         compose.onNodeWithText("제목").performTextInput("장보기")
-        compose.onNodeWithText("추가").assertIsNotEnabled()
+        compose.onNodeWithText("추가하기").assertIsNotEnabled()
         assertEquals(emptyList<Pair<String, LocalDate?>>(), saved)
     }
 

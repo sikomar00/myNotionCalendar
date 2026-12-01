@@ -77,7 +77,7 @@ class ViewAddFormTest {
         show(form(FormField("n", JsonPrimitive(5000.0)), FormField("k", JsonPrimitive("o2"))))
         compose.onNodeWithText("교통").assertIsSelected()
         compose.onNodeWithText("제목").performTextInput("택시")
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(mapOf<String, JsonElement>("n" to JsonPrimitive(5000.0), "k" to JsonPrimitive("o2")), saved.single().third)
     }
 
@@ -87,7 +87,7 @@ class ViewAddFormTest {
         compose.onNodeWithText("교통").assertIsSelected()
         compose.onNodeWithText("분류").assertExists() // 속성 이름이 한 번만(필터 구역) 보인다
         compose.onNodeWithText("제목").performTextInput("택시")
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(mapOf<String, JsonElement>("k" to JsonPrimitive("o2")), saved.single().third)
     }
 
@@ -109,7 +109,7 @@ class ViewAddFormTest {
         show(form(FormField("n"), showDate = false))
         compose.onNodeWithText("제목").performTextInput("내일 점심")
         compose.onNodeWithText("11/5").assertDoesNotExist()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals("내일 점심", saved.single().first)
         assertEquals(null, saved.single().second)
     }
@@ -119,7 +119,7 @@ class ViewAddFormTest {
         show(form(FormField("k")))
         compose.onNodeWithText("제목").performTextInput("점심 12000")
         compose.onNodeWithText("금액 12000").assertDoesNotExist()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals("점심 12000", saved.single().first)
     }
 
@@ -128,7 +128,7 @@ class ViewAddFormTest {
         show(form(FormField("n"), FormField("k", JsonPrimitive("o1"))))
         compose.onNodeWithText("제목").performTextInput("점심 12000")
         compose.onNodeWithText("금액 12000").assertIsSelected()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals("점심", saved.single().first)
         assertEquals(mapOf<String, JsonElement>("n" to JsonPrimitive(12000.0), "k" to JsonPrimitive("o1")), saved.single().third)
     }
@@ -138,7 +138,7 @@ class ViewAddFormTest {
         show(form(FormField("n", JsonPrimitive(5000.0))))
         compose.onNodeWithText("제목").performTextInput("점심 12000")
         compose.onNodeWithText("금액 12000").assertDoesNotExist()
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals("점심 12000", saved.single().first)
         assertEquals(mapOf<String, JsonElement>("n" to JsonPrimitive(5000.0)), saved.single().third)
     }
@@ -180,7 +180,7 @@ class ViewAddFormTest {
         compose.onNodeWithText("5000").assertExists()
         compose.onNodeWithText("점심").assertExists()
         compose.onNodeWithText("제목").performTextInput("택시")
-        compose.onNodeWithText("추가").performClick()
+        compose.onNodeWithText("추가하기").performClick()
         assertEquals(mapOf<String, JsonElement>("n" to JsonPrimitive(5000.0), "r" to JsonPrimitive("점심")), saved.single().third)
     }
 

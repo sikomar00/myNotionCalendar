@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
@@ -95,7 +95,7 @@ fun BatteryGuideContent(onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
             Text(stringResource(R.string.battery_guide_title), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.battery_guide_open)) }
             IconButton(onClick = onDismiss) {
-                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.battery_guide_dismiss))
+                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.battery_guide_dismiss))
             }
         }
     }

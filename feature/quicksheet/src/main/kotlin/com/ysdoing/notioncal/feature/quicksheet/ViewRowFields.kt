@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -209,7 +209,7 @@ private fun DateProp(column: ViewColumn, value: JsonElement?, onChange: (JsonEle
 internal fun LockedProp(prop: RowProp.Locked) {
     val reason = stringResource(if (prop.reason == LockReason.COMPUTED) R.string.vre_locked_computed else R.string.vre_locked_elsewhere)
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.vre_locked_icon), modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Icons.Outlined.Lock, contentDescription = stringResource(R.string.vre_locked_icon), modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(12.dp))
         Column {
             PropLabel(prop.name)

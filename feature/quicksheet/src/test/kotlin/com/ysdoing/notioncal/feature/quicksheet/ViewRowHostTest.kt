@@ -64,7 +64,7 @@ class ViewRowHostTest {
     fun theReadyRowShowsTheEditorAndSavingClosesIt() {
         show(ViewRowState.Ready(board, row))
         compose.onNodeWithText("이름").performTextInput("!")
-        compose.onNodeWithText("저장하기").performScrollTo().performClick()
+        compose.onNodeWithText("저장하기").performClick()
         assertEquals(1, saved.size)
         assertEquals(1, closed)
     }
