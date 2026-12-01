@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_title">오늘</string>
+    <string name="today_open_section">%1$s 전체 보기</string>
+    <string name="today_events">오늘 일정</string>
+    <string name="today_events_done">%1$d/%2$d 끝냄</string>
+    <string name="today_events_empty">오늘은 일정이 없어요. + 버튼으로 바로 더할 수 있어요.</string>
+    <string name="today_habits">오늘 습관</string>
+    <string name="today_habits_done">%1$d/%2$d</string>
+    <string name="today_habit_check">%1$s 오늘 체크</string>
+    <string name="today_habit_week">이번 주 %1$d/%2$d</string>
+    <string name="today_habit_blocked">습관 연결 속성을 노션에서 확인해 주세요. 지금은 체크할 수 없어요.</string>
+    <string name="today_money">지출</string>
+    <string name="today_money_today">오늘</string>
+    <string name="today_money_week">이번 주</string>
+    <string name="today_money_left">주 예산 %1$s · %2$s 남았어요</string>
+    <string name="today_money_over">주 예산 %1$s · %2$s 넘었어요</string>
+    <string name="today_ddays">디데이</string>
+    <string name="today_more_sources">습관·가계부 데이터베이스를 더하면 여기에 함께 보여요</string>
+</resources>

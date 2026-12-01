@@ -51,6 +51,7 @@ class HomeTabsTest {
                         RecordSwitcher(shown, onSelect = { section = it })
                         Text(if (shown == RecordSection.HABIT) "습관 화면" else "가계부 화면")
                     },
+                    today = { Text("오늘 화면") },
                     all = { Text("전체 화면") },
                 )
             }
@@ -66,6 +67,9 @@ class HomeTabsTest {
         compose.onNodeWithTag("tabRecords").performClick()
         compose.onNodeWithText("습관 화면").assertExists()
         compose.onNodeWithText("11월").assertDoesNotExist()
+
+        compose.onNodeWithTag("tabToday").performClick()
+        compose.onNodeWithText("오늘 화면").assertExists()
 
         compose.onNodeWithTag("tabAll").performClick()
         compose.onNodeWithText("전체 화면").assertExists()
@@ -120,6 +124,7 @@ class HomeTabsTest {
     @Test
     fun theCurrentTabsItemComesFirstAndNotionItemNeedsAView() {
         assertEquals(AddKind.EVENT, addMenuOrder(HomeTab.CALENDAR, RecordSection.HABIT, hasViews = true).first())
+        assertEquals(AddKind.EVENT, addMenuOrder(HomeTab.TODAY, RecordSection.LEDGER, hasViews = true).first())
         assertEquals(AddKind.HABIT, addMenuOrder(HomeTab.RECORDS, RecordSection.HABIT, hasViews = true).first())
         assertEquals(AddKind.LEDGER, addMenuOrder(HomeTab.RECORDS, RecordSection.LEDGER, hasViews = true).first())
         assertEquals(4, addMenuOrder(HomeTab.ALL, RecordSection.HABIT, hasViews = true).toSet().size)

@@ -12,6 +12,9 @@ import com.ysdoing.notioncal.settings.AllRoute
 import com.ysdoing.notioncal.status.AppStatus
 import com.ysdoing.notioncal.status.StatusActions
 import com.ysdoing.notioncal.onboarding.OnboardingRoute
+import com.ysdoing.notioncal.feature.today.TodayActions
+import com.ysdoing.notioncal.feature.today.TodayRoute
+import com.ysdoing.notioncal.quickadd.eventEditIntent
 import com.ysdoing.notioncal.widget.viewAddIntent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -174,6 +177,25 @@ fun NotionCalNavHost(
                         addRequested = addEvent,
                         onAddHandled = { addEvent = false },
                         statusLine = { trailing -> AppStatus(status, trailing = trailing) },
+                    )
+                },
+                today = {
+                    TodayRoute(
+                        actions = TodayActions(
+                            onOpenEvent = { event -> context.startActivity(eventEditIntent(context, event.pageId, LocalDate.now(APP_ZONE))) },
+                            onOpenCalendar = { tab = HomeTab.CALENDAR },
+                            onOpenHabits = {
+                                home.setRecordSection(RecordSection.HABIT)
+                                tab = HomeTab.RECORDS
+                            },
+                            onOpenLedger = {
+                                home.setRecordSection(RecordSection.LEDGER)
+                                tab = HomeTab.RECORDS
+                            },
+                            onOpenDdays = { nav.navigate(Routes.DDAY) { launchSingleTop = true } },
+                            onOpenDatabaseSettings = openDatabase,
+                        ),
+                        statusLine = { AppStatus(status) },
                     )
                 },
                 records = { shown ->

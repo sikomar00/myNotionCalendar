@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
@@ -63,10 +64,10 @@ import com.ysdoing.notioncal.core.data.RecordSection
 import com.ysdoing.notioncal.core.designsystem.NotionIcons
 
 /**
- * AX-01 하단 탭: 📅 달력(첫 화면) · 🗂 기록(습관·가계부) · ☰ 전체(설정·도움말). '오늘' 탭은 14f에서 넣는다(그 전까지 탭 3개).
+ * AX-01 하단 탭: 📅 달력(첫 화면) · 🏠 오늘(AX-11 오늘 허브) · 🗂 기록(습관·가계부) · ☰ 전체(설정·도움말).
  * 서랍은 없앴고 설정으로 가는 길은 '전체' 탭 하나다.
  */
-enum class HomeTab { CALENDAR, RECORDS, ALL }
+enum class HomeTab { CALENDAR, TODAY, RECORDS, ALL }
 
 /** 위젯·바로가기가 여는 곳(탭 + 기록 칸). */
 enum class HomeTarget(val tab: HomeTab, val section: RecordSection?) {
@@ -81,7 +82,7 @@ enum class AddKind { EVENT, LEDGER, HABIT, NOTION_ITEM }
 /** 메뉴 순서: 지금 탭에 맞는 항목이 맨 위, 나머지는 기본 순서. 등록한 노션 보기가 없으면 '노션 항목'은 뺀다. */
 fun addMenuOrder(tab: HomeTab, section: RecordSection, hasViews: Boolean): List<AddKind> {
     val first = when (tab) {
-        HomeTab.CALENDAR -> AddKind.EVENT
+        HomeTab.CALENDAR, HomeTab.TODAY -> AddKind.EVENT
         HomeTab.RECORDS -> if (section == RecordSection.LEDGER) AddKind.LEDGER else AddKind.HABIT
         HomeTab.ALL -> AddKind.EVENT
     }
@@ -100,6 +101,7 @@ fun HomeTabs(
     onTabChange: (HomeTab) -> Unit,
     section: RecordSection,
     calendar: @Composable () -> Unit,
+    today: @Composable () -> Unit = {},
     records: @Composable (RecordSection) -> Unit,
     all: @Composable () -> Unit,
     hasViews: Boolean = false,
@@ -123,6 +125,7 @@ fun HomeTabs(
         bottomBar = {
             NavigationBar {
                 TabItem(HomeTab.CALENDAR, tab, Icons.Outlined.DateRange, R.string.tab_calendar, "tabCalendar", onTabChange)
+                TabItem(HomeTab.TODAY, tab, Icons.Outlined.Home, R.string.tab_today, "tabToday", onTabChange)
                 TabItem(HomeTab.RECORDS, tab, Icons.Outlined.CheckCircle, R.string.tab_records, "tabRecords", onTabChange)
                 TabItem(HomeTab.ALL, tab, Icons.Outlined.Menu, R.string.tab_all, "tabAll", onTabChange)
             }
@@ -140,6 +143,7 @@ fun HomeTabs(
             ) { shown ->
                 when (shown) {
                     HomeTab.CALENDAR -> holder.SaveableStateProvider(shown.name) { calendar() }
+                    HomeTab.TODAY -> holder.SaveableStateProvider(shown.name) { today() }
                     // 습관·가계부도 칸마다 저장 상태를 따로 둔다(가계부에서 보던 달이 습관에 다녀와도 그대로).
                     HomeTab.RECORDS -> holder.SaveableStateProvider("${shown.name}_${section.name}") { records(section) }
                     HomeTab.ALL -> holder.SaveableStateProvider(shown.name) { all() }

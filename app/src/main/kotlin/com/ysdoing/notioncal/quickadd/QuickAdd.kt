@@ -14,6 +14,7 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
 import com.ysdoing.notioncal.R
 import com.ysdoing.notioncal.core.data.AppIntents
+import java.time.LocalDate
 
 /** EX-06 '빠른 추가' 진입점(빠른 설정 타일·앱 아이콘 길게 누르기)이 함께 쓰는 인텐트. 오늘 날짜로 추가 시트가 열린다. */
 object QuickAdd {
@@ -40,6 +41,15 @@ object QuickAdd {
         ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)
     }
 }
+
+/** AX-11 오늘 탭에서 일정을 누르면 그 일정의 편집 시트(위젯·알림과 같은 퀵 시트). 데이터 URI로 일정마다 구분한다. */
+fun eventEditIntent(context: Context, pageId: String, date: LocalDate): Intent = Intent(AppIntents.ACTION_QUICK_SHEET)
+    .setPackage(context.packageName)
+    .setData("notioncal://edit/$date/$pageId".toUri())
+    .putExtra(AppIntents.EXTRA_MODE, AppIntents.MODE_EDIT)
+    .putExtra(AppIntents.EXTRA_DATE, date.toString())
+    .putExtra(AppIntents.EXTRA_PAGE_ID, pageId)
+    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 
 /** EX-06 빠른 설정 타일 '노션 일정 추가'. 누르면 패널을 접고 퀵 시트를 연다. 잠금 화면에서는 먼저 잠금을 푼다. */
 class QuickAddTileService : TileService() {
