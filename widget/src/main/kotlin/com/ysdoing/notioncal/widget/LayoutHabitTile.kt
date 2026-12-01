@@ -1,6 +1,7 @@
 package com.ysdoing.notioncal.widget
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -175,11 +176,12 @@ private fun HabitDayCell(line: HabitLine, cell: HabitCell, ctx: HabitContext) {
  */
 class HabitCheckAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val started = SystemClock.elapsedRealtime()
         val viewId = parameters[ViewCellAction.ViewKey] ?: return
         val propId = parameters[ViewCellAction.PropKey] ?: return
         val day = parameters[DayKey] ?: return
         WidgetDependencies.from(context).viewWriter().checkHabit(viewId, propId, LocalDate.ofEpochDay(day), parameters[DateKey].orEmpty(), ViewWriter.UNDO_WINDOW_MS)
-        WidgetKinds.update(context, glanceId)
+        updateAfterAction(context, glanceId, "해빗 격자", started)
     }
 
     companion object {

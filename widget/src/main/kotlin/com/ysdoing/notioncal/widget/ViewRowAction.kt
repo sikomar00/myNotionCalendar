@@ -1,6 +1,7 @@
 package com.ysdoing.notioncal.widget
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -74,6 +75,7 @@ internal fun RowActionChip(look: ViewLook, viewId: String, row: ViewRow, rowHeig
  */
 class ViewActionRunAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val started = SystemClock.elapsedRealtime()
         val viewId = parameters[ViewCellAction.ViewKey] ?: return
         val pageId = parameters[ViewCellAction.PageKey] ?: return
         val actionId = parameters[ActionKey] ?: return
@@ -81,7 +83,7 @@ class ViewActionRunAction : ActionCallback {
         val deps = WidgetDependencies.from(context)
         val action = ViewActions.parse(deps.widgetConfigs().get(widgetId).actionsJson).firstOrNull { it.id == actionId && it.viewId == viewId } ?: return
         deps.viewWriter().applyAction(viewId, pageId, action)
-        WidgetKinds.update(context, glanceId)
+        updateAfterAction(context, glanceId, "액션 버튼", started)
     }
 
     companion object {

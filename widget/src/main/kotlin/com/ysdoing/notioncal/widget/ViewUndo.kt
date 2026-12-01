@@ -1,6 +1,7 @@
 package com.ysdoing.notioncal.widget
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -48,8 +49,9 @@ internal fun ViewUndoLine(viewId: String, palette: WidgetPalette, fontSp: Float,
  */
 class UndoAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val started = SystemClock.elapsedRealtime()
         val viewId = parameters[ViewCellAction.ViewKey] ?: return
         WidgetDependencies.from(context).viewWriter().undo(viewId)
-        WidgetKinds.update(context, glanceId)
+        updateAfterAction(context, glanceId, "되돌리기", started)
     }
 }

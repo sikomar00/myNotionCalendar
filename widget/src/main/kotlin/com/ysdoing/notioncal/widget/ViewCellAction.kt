@@ -1,6 +1,7 @@
 package com.ysdoing.notioncal.widget
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
@@ -12,6 +13,7 @@ import com.ysdoing.notioncal.core.data.view.ViewWriter
  */
 class ViewCellAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val started = SystemClock.elapsedRealtime()
         val viewId = parameters[ViewKey] ?: return
         val pageId = parameters[PageKey] ?: return
         val propId = parameters[PropKey] ?: return
@@ -21,7 +23,7 @@ class ViewCellAction : ActionCallback {
             "checkbox" -> writer.toggle(viewId, pageId, propId, ViewWriter.UNDO_WINDOW_MS)
             "select", "status" -> writer.cycle(viewId, pageId, propId, ViewWriter.UNDO_WINDOW_MS)
         }
-        WidgetKinds.update(context, glanceId)
+        updateAfterAction(context, glanceId, "보기 칸", started)
     }
 
     companion object {

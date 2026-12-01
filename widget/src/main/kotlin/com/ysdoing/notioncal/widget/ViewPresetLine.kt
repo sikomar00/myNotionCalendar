@@ -1,6 +1,7 @@
 package com.ysdoing.notioncal.widget
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -76,6 +77,7 @@ internal fun presetDate(form: InputForm?, today: LocalDate): LocalDate? = today.
 /** 프리셋 누르기: 그 위젯의 같은 이름 프리셋으로 새 항목을 쓰기 큐에 4초 지연으로 쌓고(되돌릴 수 있다) 위젯을 다시 그린다. 노션은 부르지 않는다. */
 class PresetAddAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val started = SystemClock.elapsedRealtime()
         val viewId = parameters[ViewCellAction.ViewKey] ?: return
         val name = parameters[PresetKey] ?: return
         val dependencies = WidgetDependencies.from(context)
@@ -84,7 +86,7 @@ class PresetAddAction : ActionCallback {
         val preset = ViewPresets.parse(config.presetsJson).firstOrNull { it.name == name } ?: return
         val date = presetDate(InputForms.get(config.formJson, viewId), LocalDate.now(APP_ZONE))
         dependencies.viewWriter().create(viewId, preset.name, date, preset.props, ViewWriter.UNDO_WINDOW_MS)
-        WidgetKinds.update(context, glanceId)
+        updateAfterAction(context, glanceId, "빠른 추가", started)
     }
 
     companion object {

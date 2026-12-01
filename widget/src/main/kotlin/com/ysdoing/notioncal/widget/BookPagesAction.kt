@@ -1,6 +1,7 @@
 package com.ysdoing.notioncal.widget
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
@@ -11,11 +12,12 @@ import androidx.glance.appwidget.action.ActionCallback
  */
 class BookPagesAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val started = SystemClock.elapsedRealtime()
         val viewId = parameters[ViewCellAction.ViewKey] ?: return
         val pageId = parameters[ViewCellAction.PageKey] ?: return
         val delta = parameters[DeltaKey] ?: return
         WidgetDependencies.from(context).viewWriter().addPages(viewId, pageId, delta)
-        WidgetKinds.update(context, glanceId)
+        updateAfterAction(context, glanceId, "책 쪽 ±", started)
     }
 
     companion object {
