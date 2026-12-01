@@ -93,14 +93,17 @@ fun NotionCalNavHost(
     val home: HomeViewModel = hiltViewModel()
     val section by home.recordSection.collectAsStateWithLifecycle()
     val views by home.views.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableStateOf(HomeTab.CALENDAR) }
+    // 하단 탭: 사용자가 고른 보이기·순서(읽기 전에는 null이라 탭 틀을 그리지 않는다). 고른 탭이 없으면 첫 탭(시작 화면).
+    val tabs by home.tabs.collectAsStateWithLifecycle()
+    var chosenTab by rememberSaveable { mutableStateOf<HomeTab?>(null) }
+    val tab = chosenTab ?: tabs?.first() ?: HomeTab.CALENDAR
     // 위젯 날짜를 누르면 달력 탭에서 그 날짜를 연다.
     LaunchedEffect(openDate) {
-        if (openDate != null) tab = HomeTab.CALENDAR
+        if (openDate != null) chosenTab = HomeTab.CALENDAR
     }
     LaunchedEffect(openTab) {
         if (openTab != null) {
-            tab = openTab.tab
+            chosenTab = openTab.tab
             openTab.section?.let(home::setRecordSection)
             nav.popBackStack(Routes.MONTH, inclusive = false)
             onOpenTabHandled()
@@ -130,6 +133,8 @@ fun NotionCalNavHost(
     }
     NavHost(navController = nav, startDestination = if (safeMode) Routes.DIAGNOSTICS else Routes.MONTH) {
         composable(Routes.MONTH) {
+            // 하단 탭 설정을 읽기 전에는 그리지 않는다(기본 달력을 잠깐 보였다가 다른 시작 탭으로 바뀌지 않게, DataStore라 바로 온다).
+            if (tabs == null) return@composable
             val context = LocalContext.current
             val status = StatusActions(
                 onOpenConnection = { nav.navigate(settingsRoute(SettingsTab.CONNECTION)) { launchSingleTop = true } },
@@ -152,8 +157,9 @@ fun NotionCalNavHost(
             val switcher: @Composable () -> Unit = { RecordSwitcher(section, onSelect = home::setRecordSection) }
             HomeTabs(
                 tab = tab,
-                onTabChange = { tab = it },
+                onTabChange = { chosenTab = it },
                 section = section,
+                tabs = tabs ?: DEFAULT_TABS,
                 hasViews = views.isNotEmpty(),
                 onAdd = { kind ->
                     when (kind) {
@@ -162,7 +168,7 @@ fun NotionCalNavHost(
                         AddKind.LEDGER -> context.startActivity(ledgerInputIntent(context, LocalDate.now(APP_ZONE)))
                         AddKind.HABIT -> {
                             home.setRecordSection(RecordSection.HABIT)
-                            tab = HomeTab.RECORDS
+                            chosenTab = HomeTab.RECORDS
                         }
                         AddKind.NOTION_ITEM -> views.singleOrNull()?.let { context.startActivity(viewAddIntent(context, it.viewId)) } ?: run { pickingView = true }
                     }
@@ -183,14 +189,14 @@ fun NotionCalNavHost(
                     TodayRoute(
                         actions = TodayActions(
                             onOpenEvent = { event -> context.startActivity(eventEditIntent(context, event.pageId, LocalDate.now(APP_ZONE))) },
-                            onOpenCalendar = { tab = HomeTab.CALENDAR },
+                            onOpenCalendar = { chosenTab = HomeTab.CALENDAR },
                             onOpenHabits = {
                                 home.setRecordSection(RecordSection.HABIT)
-                                tab = HomeTab.RECORDS
+                                chosenTab = HomeTab.RECORDS
                             },
                             onOpenLedger = {
                                 home.setRecordSection(RecordSection.LEDGER)
-                                tab = HomeTab.RECORDS
+                                chosenTab = HomeTab.RECORDS
                             },
                             onOpenDdays = { nav.navigate(Routes.DDAY) { launchSingleTop = true } },
                             onOpenDatabaseSettings = openDatabase,

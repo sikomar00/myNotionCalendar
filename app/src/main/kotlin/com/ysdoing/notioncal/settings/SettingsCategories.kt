@@ -26,6 +26,7 @@ enum class SettingsItem(val tab: SettingsTab) {
     WEEK_NUMBERS(SettingsTab.DISPLAY),
     DYNAMIC_COLOR(SettingsTab.DISPLAY),
     WEATHER(SettingsTab.DISPLAY),
+    HOME_TABS(SettingsTab.DISPLAY),
     REMINDERS(SettingsTab.NOTIFICATIONS),
     SYNC_INTERVAL(SettingsTab.SYNC),
     DIAGNOSTICS(SettingsTab.ABOUT),

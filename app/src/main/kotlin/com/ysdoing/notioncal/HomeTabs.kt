@@ -65,9 +65,65 @@ import com.ysdoing.notioncal.core.designsystem.NotionIcons
 
 /**
  * AX-01 하단 탭: 📅 달력(첫 화면) · 🏠 오늘(AX-11 오늘 허브) · 🗂 기록(습관·가계부) · ☰ 전체(설정·도움말).
+ * 보이기·순서는 사용자가 고친다(전체 › 화면 › 하단 탭, [visibleTabs]).
  * 서랍은 없앴고 설정으로 가는 길은 '전체' 탭 하나다.
  */
 enum class HomeTab { CALENDAR, TODAY, RECORDS, ALL }
+
+/** 기본 하단 탭(2026-12-01 결정: 첫 화면 달력). */
+val DEFAULT_TABS: List<HomeTab> = listOf(HomeTab.CALENDAR, HomeTab.TODAY, HomeTab.RECORDS, HomeTab.ALL)
+
+/** '전체'는 설정으로 가는 유일한 길이라 늘 보인다. */
+val HomeTab.required: Boolean get() = this == HomeTab.ALL
+
+/**
+ * 저장한 하단 탭(이름 순서)을 쓸 수 있는 목록으로: 모르는 이름·중복은 빼고, '전체'가 없으면 끝에 붙이고,
+ * '전체' 말고 하나도 없으면 달력을 앞에 둔다. 첫 탭이 앱을 열 때의 시작 화면이다.
+ */
+fun visibleTabs(saved: List<String>?): List<HomeTab> {
+    if (saved == null) return DEFAULT_TABS
+    val tabs = saved.mapNotNull { name -> HomeTab.entries.firstOrNull { it.name == name } }.distinct().toMutableList()
+    if (HomeTab.ALL !in tabs) tabs += HomeTab.ALL
+    if (tabs.none { !it.required }) tabs.add(0, HomeTab.CALENDAR)
+    return tabs
+}
+
+/** 탭 켜기·끄기. 켜면 끝에 붙이되 '전체'가 맨 끝이면 그 앞에. '전체'와 마지막 남은 탭은 끌 수 없다(그대로 돌려준다). */
+fun toggleTab(tabs: List<HomeTab>, tab: HomeTab, on: Boolean): List<HomeTab> = when {
+    on && tab !in tabs -> tabs.toMutableList().apply {
+        add(if (lastOrNull() == HomeTab.ALL) lastIndex else size, tab)
+    }
+    !on && tab in tabs && canHide(tabs, tab) -> tabs - tab
+    else -> tabs
+}
+
+/** 끌 수 있는지: '전체'가 아니고 '전체' 말고 다른 탭이 하나 더 남는다. */
+fun canHide(tabs: List<HomeTab>, tab: HomeTab): Boolean = !tab.required && tabs.count { !it.required && it != tab } >= 1
+
+/** 보이는 탭 하나를 [delta](−1 위·왼쪽, +1 아래·오른쪽)만큼 옮긴다. 끝을 넘으면 그대로. */
+fun moveTab(tabs: List<HomeTab>, tab: HomeTab, delta: Int): List<HomeTab> {
+    val from = tabs.indexOf(tab)
+    val to = from + delta
+    if (from < 0 || to !in tabs.indices) return tabs
+    return tabs.toMutableList().apply { add(to, removeAt(from)) }
+}
+
+/** 탭의 이름·아이콘·시험 태그. */
+val HomeTab.label: Int get() = when (this) {
+    HomeTab.CALENDAR -> R.string.tab_calendar
+    HomeTab.TODAY -> R.string.tab_today
+    HomeTab.RECORDS -> R.string.tab_records
+    HomeTab.ALL -> R.string.tab_all
+}
+
+val HomeTab.icon: ImageVector get() = when (this) {
+    HomeTab.CALENDAR -> Icons.Outlined.DateRange
+    HomeTab.TODAY -> Icons.Outlined.Home
+    HomeTab.RECORDS -> Icons.Outlined.CheckCircle
+    HomeTab.ALL -> Icons.Outlined.Menu
+}
+
+private val HomeTab.tag: String get() = "tab" + name.lowercase().replaceFirstChar { it.uppercase() }
 
 /** 위젯·바로가기가 여는 곳(탭 + 기록 칸). */
 enum class HomeTarget(val tab: HomeTab, val section: RecordSection?) {
@@ -100,6 +156,8 @@ fun HomeTabs(
     tab: HomeTab,
     onTabChange: (HomeTab) -> Unit,
     section: RecordSection,
+    /** 보이는 탭(순서대로, 첫 탭이 시작 화면). 숨긴 탭도 딥링크로는 열 수 있다(그때는 막대에 고른 칸이 없다). */
+    tabs: List<HomeTab> = DEFAULT_TABS,
     calendar: @Composable () -> Unit,
     today: @Composable () -> Unit = {},
     records: @Composable (RecordSection) -> Unit,
@@ -118,16 +176,14 @@ fun HomeTabs(
             }
         }
     }
-    // 열린 + 메뉴는 뒤로 가기로 먼저 닫는다. 기록·전체 탭에서 뒤로 가면 앱을 닫지 않고 시작 탭(달력)으로 간다(Material 하단 탭 규칙).
-    BackHandler(enabled = tab != HomeTab.CALENDAR && !menuOpen) { onTabChange(HomeTab.CALENDAR) }
+    // 열린 + 메뉴는 뒤로 가기로 먼저 닫는다. 시작 탭(첫 탭)이 아니면 뒤로 가기는 앱을 닫지 않고 시작 탭으로 간다(Material 하단 탭 규칙).
+    val start = tabs.first()
+    BackHandler(enabled = tab != start && !menuOpen) { onTabChange(start) }
     BackHandler(enabled = menuOpen) { menuOpen = false }
     Scaffold(
         bottomBar = {
             NavigationBar {
-                TabItem(HomeTab.CALENDAR, tab, Icons.Outlined.DateRange, R.string.tab_calendar, "tabCalendar", onTabChange)
-                TabItem(HomeTab.TODAY, tab, Icons.Outlined.Home, R.string.tab_today, "tabToday", onTabChange)
-                TabItem(HomeTab.RECORDS, tab, Icons.Outlined.CheckCircle, R.string.tab_records, "tabRecords", onTabChange)
-                TabItem(HomeTab.ALL, tab, Icons.Outlined.Menu, R.string.tab_all, "tabAll", onTabChange)
+                tabs.forEach { item -> TabItem(item, tab, item.icon, item.label, item.tag, onTabChange) }
             }
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),

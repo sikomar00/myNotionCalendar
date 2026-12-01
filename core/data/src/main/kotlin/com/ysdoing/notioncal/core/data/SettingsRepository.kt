@@ -79,6 +79,8 @@ data class AppSettings(
     val recordSection: RecordSection = RecordSection.HABIT,
     /** AX-06 처음 설정(온보딩)을 끝냈거나 '나중에'로 넘겼다. 다시 띄우지 않는다. */
     val onboardingDone: Boolean = false,
+    /** 하단 탭: 보이는 탭 이름을 순서대로(앱의 `HomeTab` 이름). null이면 기본(달력·오늘·기록·전체). 앱이 고르고 확인한다. */
+    val homeTabs: List<String>? = null,
 ) {
     val filter: EventFilter get() = EventFilter(hiddenSourceIds, hiddenOptionKeys, hideDone)
 
@@ -137,6 +139,7 @@ class SettingsRepository @Inject constructor(
                 weatherMonthCellIcons = prefs[WEATHER_MONTH_CELL_ICONS] ?: false,
                 recordSection = prefs[RECORD_SECTION]?.let { runCatching { RecordSection.valueOf(it) }.getOrNull() } ?: RecordSection.HABIT,
                 onboardingDone = prefs[ONBOARDING_DONE] ?: false,
+                homeTabs = prefs[HOME_TABS]?.split(',')?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() },
             )
         }
         .distinctUntilChanged()
@@ -255,6 +258,11 @@ class SettingsRepository @Inject constructor(
         dataStore.edit { it[RECORD_SECTION] = section.name }
     }
 
+    /** 하단 탭 순서·보이기. null이면 기본으로 되돌린다. */
+    suspend fun setHomeTabs(tabs: List<String>?) {
+        dataStore.edit { if (tabs == null) it.remove(HOME_TABS) else it[HOME_TABS] = tabs.joinToString(",") }
+    }
+
     suspend fun setOnboardingDone() {
         dataStore.edit { it[ONBOARDING_DONE] = true }
     }
@@ -318,6 +326,7 @@ class SettingsRepository @Inject constructor(
         val SETTINGS_TAB = stringPreferencesKey("settings_tab")
         val RECORD_SECTION = stringPreferencesKey("record_section")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        val HOME_TABS = stringPreferencesKey("home_tabs")
         val PENDING_RECIPE = stringPreferencesKey("pending_recipe")
         val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
         val TIMED_REMINDERS = stringPreferencesKey("timed_reminder_minutes")

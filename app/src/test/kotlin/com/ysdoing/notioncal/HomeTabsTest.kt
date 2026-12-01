@@ -32,15 +32,16 @@ class HomeTabsTest {
 
     private val added = mutableListOf<AddKind>()
 
-    private fun show(hasViews: Boolean = true) {
+    private fun show(hasViews: Boolean = true, tabs: List<HomeTab> = DEFAULT_TABS) {
         compose.setContent {
-            var tab by rememberSaveable { mutableStateOf(HomeTab.CALENDAR) }
+            var tab by rememberSaveable { mutableStateOf(tabs.first()) }
             var section by rememberSaveable { mutableStateOf(RecordSection.HABIT) }
             MaterialTheme {
                 HomeTabs(
                     tab = tab,
                     onTabChange = { tab = it },
                     section = section,
+                    tabs = tabs,
                     hasViews = hasViews,
                     onAdd = { added += it },
                     calendar = {
@@ -129,5 +130,20 @@ class HomeTabsTest {
         assertEquals(AddKind.LEDGER, addMenuOrder(HomeTab.RECORDS, RecordSection.LEDGER, hasViews = true).first())
         assertEquals(4, addMenuOrder(HomeTab.ALL, RecordSection.HABIT, hasViews = true).toSet().size)
         assertFalse(AddKind.NOTION_ITEM in addMenuOrder(HomeTab.CALENDAR, RecordSection.HABIT, hasViews = false))
+    }
+
+    @Test
+    fun theUsersTabsAndOrderAreShownAndBackGoesToTheFirstTab() {
+        // 오늘을 맨 앞에, 기록은 숨김: 시작 화면은 오늘이고 뒤로 가기도 오늘로 간다.
+        show(tabs = listOf(HomeTab.TODAY, HomeTab.CALENDAR, HomeTab.ALL))
+        compose.onNodeWithText("오늘 화면").assertExists()
+        compose.onNodeWithTag("tabRecords").assertDoesNotExist()
+        compose.onNodeWithTag("tabCalendar").performClick()
+        compose.onNodeWithText("10월").assertExists()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("오늘 화면").assertExists()
+        assertFalse(compose.activity.isFinishing)
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        assertTrue(compose.activity.isFinishing)
     }
 }

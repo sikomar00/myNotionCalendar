@@ -2,6 +2,7 @@ package com.ysdoing.notioncal.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ysdoing.notioncal.HomeTab
 import com.ysdoing.notioncal.core.data.AppSettings
 import com.ysdoing.notioncal.core.data.DataSourceRepository
 import com.ysdoing.notioncal.core.data.SettingsRepository
@@ -214,6 +215,11 @@ class SettingsViewModel @Inject constructor(
     }
 
     /** S25-10 Material You 색 켜기·끄기. */
+    /** 하단 탭 보이기·순서. null이면 기본으로. */
+    fun setHomeTabs(tabs: List<HomeTab>?) {
+        viewModelScope.launch { settingsRepository.setHomeTabs(tabs?.map { it.name }) }
+    }
+
     fun setDynamicColor(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setDynamicColor(enabled) }
     }

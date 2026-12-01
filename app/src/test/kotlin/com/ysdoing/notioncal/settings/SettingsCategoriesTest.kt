@@ -35,7 +35,7 @@ class SettingsCategoriesTest {
         assertEquals(listOf(SettingsItem.DATABASES, SettingsItem.DEFAULT_DATABASE, SettingsItem.DDAY), database.map { it.item })
         assertEquals(listOf(false, false, true), database.map { it.dividerBefore }) // 첫 항목은 구분선이 없고, 머리가 있는 디데이는 앞과 나눈다
         assertFalse(pageEntries(SettingsTab.CONNECTION).single().dividerBefore)
-        assertEquals(listOf(false, false, false, false, false, true), pageEntries(SettingsTab.DISPLAY).map { it.dividerBefore }) // 날씨만 머리가 있다
+        assertEquals(listOf(false, false, false, false, false, true, true), pageEntries(SettingsTab.DISPLAY).map { it.dividerBefore }) // 날씨·하단 탭만 머리가 있다
     }
 
     @Test

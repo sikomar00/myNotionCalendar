@@ -39,6 +39,10 @@ class HomeViewModel @Inject constructor(
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** 하단 탭(보이는 것 순서대로). null이면 아직 읽는 중. */
+    val tabs: StateFlow<List<HomeTab>?> = settings.settings.map { visibleTabs(it.homeTabs) }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     fun setRecordSection(section: RecordSection) {
         viewModelScope.launch { settings.setRecordSection(section) }
     }

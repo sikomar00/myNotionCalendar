@@ -45,6 +45,7 @@ import com.ysdoing.notioncal.core.data.SourceKind
 import com.ysdoing.notioncal.core.data.sourceKind
 import com.ysdoing.notioncal.core.designsystem.RadioRow
 import com.ysdoing.notioncal.core.designsystem.SwitchRow
+import com.ysdoing.notioncal.visibleTabs
 import com.ysdoing.notioncal.widget.AllWidgets
 import com.ysdoing.notioncal.widget.PlacedWidget
 import com.ysdoing.notioncal.widget.WidgetGallery
@@ -77,7 +78,7 @@ internal class SettingsActions(
 internal data class PageEntry(val item: SettingsItem, val dividerBefore: Boolean)
 
 /** 머리(구역 제목)가 있는 항목. */
-private val HEADED = setOf(SettingsItem.DATABASES, SettingsItem.DDAY, SettingsItem.WEATHER, SettingsItem.REMINDERS, SettingsItem.DIAGNOSTICS, SettingsItem.WIDGET_LIST)
+private val HEADED = setOf(SettingsItem.HOME_TABS, SettingsItem.DATABASES, SettingsItem.DDAY, SettingsItem.WEATHER, SettingsItem.REMINDERS, SettingsItem.DIAGNOSTICS, SettingsItem.WIDGET_LIST)
 
 internal fun pageEntries(tab: SettingsTab): List<PageEntry> = itemsOf(tab).mapIndexed { index, item -> PageEntry(item, dividerBefore = index > 0 && item in HEADED) }
 
@@ -112,6 +113,7 @@ private fun SettingItem(item: SettingsItem, viewModel: SettingsViewModel, action
         SettingsItem.DYNAMIC_COLOR ->
             SwitchRow(stringResource(R.string.settings_dynamic_color), settings.dynamicColor, note = stringResource(R.string.settings_dynamic_color_note), onChange = viewModel::setDynamicColor)
         SettingsItem.WEATHER -> WeatherItem(settings, viewModel)
+        SettingsItem.HOME_TABS -> HomeTabsEditor(visibleTabs(settings.homeTabs), onChange = viewModel::setHomeTabs, onReset = { viewModel.setHomeTabs(null) })
         SettingsItem.REMINDERS -> RemindersItem(settings, viewModel)
         SettingsItem.SYNC_INTERVAL -> SyncIntervalItem(settings.syncIntervalMinutes, viewModel)
         SettingsItem.DIAGNOSTICS -> DiagnosticsItem(actions)
