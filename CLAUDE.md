@@ -28,4 +28,4 @@
 - `:baselineprofile`(com.android.test) → `:app` 측정 전용. 실행: `gradlew :app:generateBaselineProfile`, `:baselineprofile:connectedBenchmarkReleaseAndroidTest`.
 - debug 전용 코드는 소스 세트를 나누지 않고 `BuildConfig.DEBUG`로 막는다(benchmarkRelease 빌드가 `src/release`를 쓰지 않음).
 - 공통 빌드 설정은 `build-logic/` convention plugin(`notioncal.android.*`)에 둔다.
-- 라이브러리 버전은 `gradle/libs.versions.toml`에만 적는다. 알파·베타 금지.
+- 라이브러리 버전은 `gradle/libs.versions.toml`에만 적는다. 알파·베타 금지. 안정(stable) 라이브러리 안의 `@Experimental` API는 쓴다(2026-12-01 사용자 결정).
