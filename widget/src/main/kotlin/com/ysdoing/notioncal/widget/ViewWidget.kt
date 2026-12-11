@@ -77,7 +77,7 @@ internal val COLUMN_MIN = 72.dp
 internal val PADDING_H = 10.dp
 internal val VIEW_PADDING_V = 4.dp
 private val TABLE_MIN_WIDTH = 220.dp
-private const val STALE_MILLIS = 12 * 60 * 60 * 1000L
+internal const val STALE_MILLIS = 12 * 60 * 60 * 1000L
 
 /**
  * 위젯 안 치수. 글자 배율(위젯별)과 시스템 글꼴(상한 [WidgetMetrics.MAX_SYSTEM_TEXT_SCALE])에 맞춰 줄 높이를 잡아 글자가 잘리지 않게 한다.
@@ -438,6 +438,7 @@ class ViewWidget : GlanceAppWidget() {
         val initialCalendar = if (initialBoard?.needsCalendarInfo() == true) CalendarSession.load(deps, initialConfig) else CalendarInfo()
         val initialCoverVersion = deps.covers().version.value // 읽기 전에 정해 그 사이에 받아진 표지가 다시 읽히게 한다
         val initialCovers = CoverSession.load(deps, listOf(initialBoard))
+        ViewStaleness.schedule(context)
         provideContent {
             val config by remember { deps.widgetConfigs().observe(appWidgetId).map { it.withDefaultView(defaultViewId) } }.collectAsState(initialConfig)
             val board by remember(config.viewId) { config.viewId?.let { deps.views().observe(it) } ?: flowOf(null) }
@@ -446,6 +447,8 @@ class ViewWidget : GlanceAppWidget() {
             val covers = CoverSession.covers(deps, initialCovers, initialCoverVersion, listOf(initialBoard), listOf(board))
             val fontScale by SystemFontScale.flow.collectAsState()
             widgetToday() // 자정에 살아 있는 세션도 다시 그리게 오늘을 구독한다(그릴 때 지금 시각으로 오늘을 계산)
+            val staleTick by ViewStaleness.ticks.collectAsState()
+            remember(staleTick) { staleTick }
             ViewWidgetContent(ViewWidgetState(board, config, System.currentTimeMillis(), calendar, covers), fontScale ?: SystemFontScale.current(context))
         }
     }

@@ -96,7 +96,7 @@ class ViewWriter @Inject constructor(
         }
         return when (flipInPendingCreate(viewId, propId, day, date.id)) {
             PendingEdit.EDITED, PendingEdit.SENDING -> true
-            PendingEdit.NONE -> create(viewId, HabitTitle.of(day), day, mapOf(propId to JsonPrimitive(true)), sendDelayMs, dateColumnId = date.id)
+            PendingEdit.NONE -> create(viewId, HabitTitle.of(day), day, mapOf(propId to JsonPrimitive(true)), sendDelayMs, dateColumnId = date.id, habit = true)
         }
     }
 
@@ -158,7 +158,7 @@ class ViewWriter @Inject constructor(
      * shortcut: 노션이 만들었는데 응답이 끊기면(시간 초과·연결 끊김·5xx) 처리기가 다시 보내 같은 항목이 둘 생길 수 있다(일정 아웃박스의
      * '이미 만들었나' 확인이 없다), 문제가 되면 만든 시각과 제목으로 찾아본다.
      */
-    suspend fun create(viewId: String, title: String, date: LocalDate?, props: Map<String, JsonElement> = emptyMap(), sendDelayMs: Long = 0, dateColumnId: String = ""): Boolean {
+    suspend fun create(viewId: String, title: String, date: LocalDate?, props: Map<String, JsonElement> = emptyMap(), sendDelayMs: Long = 0, dateColumnId: String = "", habit: Boolean = false): Boolean {
         val name = title.trim()
         if (name.isEmpty()) return false
         val snapshot = dao.snapshot(viewId) ?: return false
@@ -171,7 +171,7 @@ class ViewWriter @Inject constructor(
             val column = columns.firstOrNull { it.id == id }
             column != null && column.writable && column.id != titleColumn.id && column.id != dateColumn?.id && value !is JsonNull && column.accepts(value)
         }
-        val spec = ViewCreate(name, date?.takeIf { dateColumn != null }?.toString(), dateColumn?.id, extra)
+        val spec = ViewCreate(name, date?.takeIf { dateColumn != null }?.toString(), dateColumn?.id, extra, habit)
         val queued = dao.enqueueCreate(
             ViewWriteEntity(
                 viewId = viewId, pageId = "new-${UUID.randomUUID()}", dataSourceId = snapshot.dataSourceId, propId = titleColumn.id,

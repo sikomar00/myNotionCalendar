@@ -146,4 +146,11 @@ class StatusViewModel @Inject constructor(
     fun acknowledgeIssues() {
         viewModelScope.launch { conflicts.markAllSeen() }
     }
+
+    fun resolveUncertainCreate(issue: ConflictEntity, retry: Boolean) {
+        viewModelScope.launch {
+            conflicts.resolveUncertainCreate(issue, retry)
+            syncRequester.request(SyncTrigger.PULL_TO_REFRESH)
+        }
+    }
 }

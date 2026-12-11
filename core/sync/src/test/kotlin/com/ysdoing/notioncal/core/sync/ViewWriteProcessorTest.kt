@@ -47,6 +47,7 @@ class ViewWriteProcessorTest {
     private val trashed = mutableListOf<String>()
     private var trashGone = false // 노션에 이미 없는 페이지(휴지통·삭제)
     private val failures = ArrayDeque<NotionError?>()
+    private var queryResults = emptyList<PageDto>()
     private val viewRequests = mutableListOf<String>()
     private var widgetUpdates = 0
 
@@ -79,7 +80,7 @@ class ViewWriteProcessorTest {
 
     private val notionReader = object : NotionReader {
         override suspend fun dataSource(dataSourceId: String) = schema
-        override suspend fun queryAll(dataSourceId: String, filter: JsonObject?): QueryResult = error("쓰기 처리는 조회하지 않는다")
+        override suspend fun queryAll(dataSourceId: String, filter: JsonObject?): QueryResult = QueryResult(queryResults, true)
         override suspend fun pageOrNull(pageId: String): PageDto? {
             pageLookups++
             duringLookup?.invoke()
@@ -383,6 +384,62 @@ class ViewWriteProcessorTest {
     // --- 새 항목 만들기
 
     @Test
+    fun interruptedCreateIsNotSentAgainWhenMatchingPageExists() = runTest {
+        writer().create("v1", "장보기", null)
+        val write = db.viewDao().firstWrite()!!
+        db.viewDao().markWriteSending(write.id)
+        queryResults = listOf(PageDto(id = "existing", lastEditedTime = "2026-11-03T00:00:00Z"))
+
+        processor().process()
+
+        assertEquals(0, created.size)
+        assertEquals("CREATE_UNCERTAIN", db.conflictDao().all().single().kind)
+    }
+
+    @Test
+    fun userCanKeepTheExistingPageOrRetryAnUncertainCreate() = runTest {
+        writer().create("v1", "첫째", null)
+        db.viewDao().markWriteSending(db.viewDao().firstWrite()!!.id)
+        processor().process()
+        val repository = com.ysdoing.notioncal.core.data.ConflictRepository(db)
+        val firstIssue = db.conflictDao().all().single()
+        repository.resolveUncertainCreate(firstIssue, retry = false)
+        assertEquals(0, db.viewDao().pendingWriteCount())
+        assertEquals(true, db.conflictDao().all().single().seen)
+
+        writer().create("v1", "둘째", null)
+        db.viewDao().markWriteSending(db.viewDao().firstWrite()!!.id)
+        processor().process()
+        val secondIssue = db.conflictDao().all().first { !it.seen }
+        repository.resolveUncertainCreate(secondIssue, retry = true)
+        assertEquals(1, processor().process().sent)
+        assertEquals(1, created.size)
+    }
+
+    @Test
+    fun habitCheckUpdatesAnExistingRowEvenWhenItIsHiddenFromTheView() = runTest {
+        queryResults = listOf(PageDto(id = "hidden", lastEditedTime = "2026-11-03T00:00:00Z"))
+        writer().checkHabit("v1", "dn", LocalDate.of(2026, 11, 3), sendDelayMs = 0)
+
+        processor().process()
+
+        assertEquals(0, created.size)
+        assertEquals(listOf("hidden" to "{\"Done\":{\"checkbox\":true}}"), sent.map { it.first to it.second.toString() })
+    }
+
+    @Test
+    fun habitCheckWithMultipleExistingRowsWaitsForUserConfirmation() = runTest {
+        queryResults = listOf("one", "two").map { PageDto(id = it, lastEditedTime = "2026-11-03T00:00:00Z") }
+        writer().checkHabit("v1", "dn", LocalDate.of(2026, 11, 3), sendDelayMs = 0)
+
+        processor().process()
+
+        assertEquals(0, created.size)
+        assertEquals(0, sent.size)
+        assertEquals("CREATE_UNCERTAIN", db.conflictDao().all().single().kind)
+    }
+
+    @Test
     fun createsTheItemUsingCurrentNamesAndThenReadsTheViewToShowIt() = runTest {
         writer().create("v1", "장보기", LocalDate.of(2026, 11, 4))
         val outcome = processor().process()
@@ -413,24 +470,24 @@ class ViewWriteProcessorTest {
     }
 
     @Test
-    fun aFailedCreateIsRetriedAndKeptInOrder() = runTest {
+    fun aFailedCreateIsHeldUntilTheUserChecksNotion() = runTest {
         writer().create("v1", "하나", null)
         failures += NotionError.Server(503)
         val outcome = processor().process()
-        assertEquals(NotionError.Server(503), outcome.retryError)
+        assertNull(outcome.retryError)
         assertEquals(1, outcome.remaining)
         assertEquals(0, created.size)
-        assertEquals(1, processor().process().sent) // 다음 실행에서 만든다
-        assertEquals(1, created.size)
+        assertEquals(0, processor().process().sent)
+        assertEquals(0, created.size)
+        assertEquals("CREATE_UNCERTAIN", db.conflictDao().all().single().kind)
     }
 
     @Test
-    fun aCreateIsMarkedSendingWhileItGoesOutAndEditableAgainWhenTheSendFails() = runTest {
+    fun aCreateIsHeldWhenTheSendFails() = runTest {
         writer().create("v1", "하나", null)
         failures += NotionError.Network
         processor().process()
-        // 연결이 끊겨 못 보냈으면 '보내는 중'이 아니다: 해빗 체크가 그 새 항목의 체크를 다시 고칠 수 있다.
-        assertEquals(NotionError.Network.storedName(), db.viewDao().pendingCreates("v1").single().lastError)
+        assertEquals(com.ysdoing.notioncal.core.data.db.VIEW_WRITE_CREATE_UNCERTAIN, db.viewDao().pendingCreates("v1").single().lastError)
     }
 
     @Test

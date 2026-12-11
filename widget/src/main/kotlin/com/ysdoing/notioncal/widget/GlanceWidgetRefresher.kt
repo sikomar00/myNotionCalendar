@@ -52,6 +52,7 @@ class GlanceWidgetRefresher @Inject constructor(
         SystemFontScale.refresh(context)
         WidgetToday.refresh() // 자정 알람이 늦어도 다른 갱신 때 새 날로
         AllWidgets.updateAll(context) // 종류마다 실패를 따로 받아 기록한다
+        ViewStaleness.schedule(context)
         val config = context.resources.configuration
         Log.d(
             TAG,

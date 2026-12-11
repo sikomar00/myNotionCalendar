@@ -26,6 +26,7 @@ abstract class NotionCalWidgetReceiverBase : GlanceAppWidgetReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 WidgetDependencies.from(context).widgetConfigs().delete(appWidgetIds.toList())
+                ViewStaleness.schedule(context)
             } finally {
                 pending?.finish()
             }

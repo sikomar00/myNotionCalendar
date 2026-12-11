@@ -113,8 +113,11 @@ interface ConflictDao {
     @Query("SELECT * FROM conflicts ORDER BY at DESC")
     suspend fun all(): List<ConflictEntity>
 
-    @Query("UPDATE conflicts SET seen = 1 WHERE seen = 0")
+    @Query("UPDATE conflicts SET seen = 1 WHERE seen = 0 AND kind != 'CREATE_UNCERTAIN'")
     suspend fun markAllSeen()
+
+    @Query("UPDATE conflicts SET seen = 1 WHERE id = :id")
+    suspend fun markSeen(id: Long)
 
     @Query("DELETE FROM conflicts")
     suspend fun deleteAll()

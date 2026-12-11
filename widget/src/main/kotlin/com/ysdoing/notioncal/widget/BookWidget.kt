@@ -133,6 +133,7 @@ class BookWidget : GlanceAppWidget() {
         val initialBoard = initialConfig.viewId?.let { deps.views().observe(it).first() }
         val initialCovers = loadCovers(deps, initialBoard)
         val initialKey = coverKey(initialBoard, deps.covers().version.value)
+        ViewStaleness.schedule(context)
         provideContent {
             val config by remember { deps.widgetConfigs().observe(appWidgetId).map { it.withDefaultView(defaultViewId) } }.collectAsState(initialConfig)
             val board by remember(config.viewId) { config.viewId?.let { deps.views().observe(it) } ?: flowOf(null) }
@@ -150,6 +151,8 @@ class BookWidget : GlanceAppWidget() {
                 }
             }
             val fontScale by SystemFontScale.flow.collectAsState()
+            val staleTick by ViewStaleness.ticks.collectAsState()
+            remember(staleTick) { staleTick }
             BookWidgetContent(BookWidgetState(board, config, covers, System.currentTimeMillis()), fontScale ?: SystemFontScale.current(context))
         }
     }

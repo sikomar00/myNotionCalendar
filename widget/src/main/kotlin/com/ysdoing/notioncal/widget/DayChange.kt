@@ -49,6 +49,7 @@ object DayChangeScheduler {
         WidgetToday.refresh()
         if (resetOffsetsIfNewDay(context)) AllWidgets.updateAll(context)
         scheduleNext(context)
+        ViewStaleness.schedule(context)
     }
 
     /**
@@ -88,7 +89,9 @@ class DayChangeReceiver : BroadcastReceiver() {
                 // 초기화에 실패해도 오늘 칸은 옮겨야 하므로 다시 그리기는 계속한다.
                 DayChangeScheduler.resetOffsetsIfNewDay(context)
                 WidgetToday.refresh() // 살아 있는 세션도 새 날로 다시 그리게
+                ViewStaleness.refresh()
                 AllWidgets.updateAll(context)
+                ViewStaleness.schedule(context)
             } finally {
                 DayChangeScheduler.scheduleNext(context)
                 pending.finish()

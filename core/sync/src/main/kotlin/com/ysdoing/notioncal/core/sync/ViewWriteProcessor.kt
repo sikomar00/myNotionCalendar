@@ -1,5 +1,6 @@
 package com.ysdoing.notioncal.core.sync
 
+import androidx.room.withTransaction
 import com.ysdoing.notioncal.core.data.IoDispatcher
 import com.ysdoing.notioncal.core.data.WidgetRefresher
 import com.ysdoing.notioncal.core.data.db.ConflictEntity
@@ -7,6 +8,8 @@ import com.ysdoing.notioncal.core.data.db.NotionCalDatabase
 import com.ysdoing.notioncal.core.data.db.VIEW_CELL_SEPARATOR
 import com.ysdoing.notioncal.core.data.db.SentWriteEntity
 import com.ysdoing.notioncal.core.data.db.VIEW_WRITE_CREATE
+import com.ysdoing.notioncal.core.data.db.VIEW_WRITE_CREATE_UNCERTAIN
+import com.ysdoing.notioncal.core.data.db.VIEW_WRITE_SENDING
 import com.ysdoing.notioncal.core.data.db.VIEW_WRITE_TRASH
 import com.ysdoing.notioncal.core.data.db.ViewWriteEntity
 import com.ysdoing.notioncal.core.data.view.FilterMatch
@@ -21,6 +24,7 @@ import com.ysdoing.notioncal.core.notion.NotionWriter
 import com.ysdoing.notioncal.core.notion.dto.DataSourceDto
 import com.ysdoing.notioncal.core.notion.mapping.encodeViewCreate
 import com.ysdoing.notioncal.core.notion.mapping.encodeViewValue
+import com.ysdoing.notioncal.core.notion.mapping.QueryFilters
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -29,11 +33,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import java.time.Clock
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /** 한 항목을 보낸 결과: 보냄 / 노션 값이 이겨 충돌로 남기고 버림 / 보낼 수 없어 '노션 반영 실패'로 버림. */
-private enum class SendResult { SENT, SUPERSEDED, REJECTED }
+private enum class SendResult { SENT, SUPERSEDED, REJECTED, UNCERTAIN }
 
 /** 한 번 처리한 결과. [retryError]가 있으면 일시 오류로 멈춘 것이라 나중에 다시 실행한다. */
 data class ViewWriteOutcome(val sent: Int, val dropped: Int, val remaining: Int, val retryError: NotionError?)
@@ -87,11 +92,26 @@ class ViewWriteProcessor @Inject constructor(
         val skipped = HashSet<Long>()
         while (true) {
             val write = dao.firstDueWrite(clock.millis(), skipped) ?: break // 지연 중인 쓰기(sendAfter가 아직 안 됨)는 남겨 둔다
+            if (write.propType == VIEW_WRITE_CREATE && write.lastError == VIEW_WRITE_CREATE_UNCERTAIN) {
+                skipped += write.id
+                continue
+            }
+            if (write.propType == VIEW_WRITE_CREATE && write.lastError == VIEW_WRITE_SENDING) {
+                holdUncertainCreate(write)
+                skipped += write.id
+                continue
+            }
             val result = try {
                 trySend(write, schemas)
             } catch (e: NotionException) {
                 val error = e.error
                 when {
+                    write.propType == VIEW_WRITE_CREATE && (error == NotionError.Network || error is NotionError.Server) &&
+                        dao.pendingCreates(write.viewId).any { it.id == write.id && it.lastError == VIEW_WRITE_SENDING } -> {
+                        holdUncertainCreate(write)
+                        skipped += write.id
+                        continue
+                    }
                     error == NotionError.NotShared && write.propType == VIEW_WRITE_CREATE -> {
                         dao.markWriteError(write.id, error.storedName())
                         skipped += write.id
@@ -107,6 +127,10 @@ class ViewWriteProcessor @Inject constructor(
                 }
             }
             when (result) {
+                SendResult.UNCERTAIN -> {
+                    holdUncertainCreate(write)
+                    skipped += write.id
+                }
                 SendResult.SENT -> {
                     dao.deleteWriteById(write.id)
                     logSent(write)
@@ -129,6 +153,18 @@ class ViewWriteProcessor @Inject constructor(
         }
         if ((sent + dropped > 0 || expired > 0) && refresh.isEmpty()) widgets.requestUpdate() // 다시 받을 보기가 있으면 process()가 받은 뒤 그린다
         return Drain(ViewWriteOutcome(sent, dropped, dao.pendingWriteCount(), retryError), refresh)
+    }
+
+    private suspend fun holdUncertainCreate(write: ViewWriteEntity) {
+        db.withTransaction {
+            dao.markWriteError(write.id, VIEW_WRITE_CREATE_UNCERTAIN)
+            db.conflictDao().insert(ConflictEntity(
+                pageId = write.pageId, title = ViewJson.parseCreate(write.value)?.title.orEmpty(),
+                field = "PAGE", localValue = "CREATE", remoteValue = null,
+                kind = "CREATE_UNCERTAIN", at = clock.millis(),
+            ))
+        }
+        widgets.requestUpdate()
     }
 
     /**
@@ -224,6 +260,20 @@ class ViewWriteProcessor @Inject constructor(
         val extra = spec.props.mapNotNull { (id, value) ->
             schema.properties.values.firstOrNull { it.id == id }?.let { property -> encodeViewValue(property.name, property.type, value) }
         }.fold(emptyMap<String, JsonElement>()) { all, one -> all + one }
+        val habitDateProp = spec.dateProp
+        if (spec.habit && spec.date != null && habitDateProp != null) {
+            if (extra.isEmpty()) return SendResult.REJECTED
+            val date = runCatching { LocalDate.parse(spec.date) }.getOrNull() ?: return SendResult.REJECTED
+            val found = reader.queryAll(write.dataSourceId, QueryFilters.dateRange(habitDateProp, date, date))
+            if (!found.complete) throw NotionException(NotionError.Server(null))
+            val pages = found.pages.filterNot { it.inTrash }
+            if (pages.size > 1) return SendResult.UNCERTAIN
+            if (pages.size == 1) {
+                dao.markWriteSending(write.id)
+                writer.updatePage(pages.single().id, JsonObject(extra))
+                return SendResult.SENT
+            }
+        }
         dao.markWriteSending(write.id) // 만드는 동안 해빗 체크가 이 새 항목의 체크를 고치려 해도 못 고친다(고쳐도 이미 보낸 요청에 안 실린다). 실패하면 오류 이름이 덮는다
         writer.createPage(write.dataSourceId, encodeViewCreate(titleKey, spec.title, dateKey, spec.date, JsonObject(extra)))
         return SendResult.SENT

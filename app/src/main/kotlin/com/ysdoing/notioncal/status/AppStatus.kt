@@ -89,6 +89,7 @@ fun AppStatus(
             today = LocalDate.now(APP_ZONE),
             onSyncNow = viewModel::syncNow,
             onAcknowledgeIssues = viewModel::acknowledgeIssues,
+            onResolveUncertain = viewModel::resolveUncertainCreate,
             onDismiss = { sheetOpen = false },
         )
     }
@@ -227,15 +228,16 @@ fun SyncSheet(
     today: LocalDate,
     onSyncNow: () -> Unit,
     onAcknowledgeIssues: () -> Unit,
+    onResolveUncertain: (ConflictEntity, Boolean) -> Unit = { _, _ -> },
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        SyncSheetContent(state, today, onSyncNow, onAcknowledgeIssues)
+        SyncSheetContent(state, today, onSyncNow, onAcknowledgeIssues, onResolveUncertain)
     }
 }
 
 @Composable
-fun SyncSheetContent(state: AppStatusState, today: LocalDate, onSyncNow: () -> Unit, onAcknowledgeIssues: () -> Unit) {
+fun SyncSheetContent(state: AppStatusState, today: LocalDate, onSyncNow: () -> Unit, onAcknowledgeIssues: () -> Unit, onResolveUncertain: (ConflictEntity, Boolean) -> Unit = { _, _ -> }) {
     SheetScaffold(
         title = { Text(stringResource(R.string.status_sheet_title), style = MaterialTheme.typography.titleLarge) },
         bottomCta = {
@@ -257,6 +259,10 @@ fun SyncSheetContent(state: AppStatusState, today: LocalDate, onSyncNow: () -> U
                     "• ${issue.title.ifBlank { stringResource(R.string.status_issue_untitled) }}: ${issueText(issue)}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (issue.kind == "CREATE_UNCERTAIN") {
+                    TextButton(onClick = { onResolveUncertain(issue, false) }) { Text(stringResource(R.string.status_create_exists)) }
+                    TextButton(onClick = { onResolveUncertain(issue, true) }) { Text(stringResource(R.string.status_create_retry)) }
+                }
             }
             TextButton(onClick = onAcknowledgeIssues, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.status_issues_ack)) }
         }
@@ -288,6 +294,7 @@ private fun SheetSection(title: String) {
 
 @Composable
 private fun issueText(issue: ConflictEntity): String = when (issue.kind) {
+    "CREATE_UNCERTAIN" -> stringResource(R.string.status_create_uncertain)
     "REJECTED" -> stringResource(R.string.status_issue_rejected)
     "REMOTE_DELETED" -> stringResource(R.string.status_issue_remote_deleted)
     else -> stringResource(R.string.status_issue_conflict, issue.localValue.orEmpty(), issue.remoteValue.orEmpty())

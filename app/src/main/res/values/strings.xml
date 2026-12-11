@@ -175,6 +175,9 @@
     <string name="add_db_title">데이터베이스 추가</string>
     <string name="add_db_pick_title">노션에서 고르기</string>
     <string name="add_db_pick_empty">노션의 데이터베이스 페이지에서 ••• → 연결 추가로 이 앱을 연결하면 여기에 보여요.</string>
+    <string name="status_create_uncertain">노션에서 항목이 만들어졌는지 확인한 뒤 선택해 주세요.</string>
+    <string name="status_create_exists">노션에 있어요 · 대기 삭제</string>
+    <string name="status_create_retry">노션에 없어요 · 다시 만들기</string>
     <string name="add_db_pick_retry">다시 불러오기</string>
     <string name="add_db_pick_again">목록에서 다시 고르기</string>
     <string name="add_db_pick_truncated">목록이 길어 앞의 500개만 보여요. 찾는 데이터베이스가 없으면 아래에 링크를 붙여 넣어 주세요.</string>

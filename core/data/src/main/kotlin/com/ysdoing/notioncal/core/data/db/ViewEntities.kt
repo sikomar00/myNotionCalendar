@@ -29,6 +29,7 @@ const val VIEW_ERROR_UNSUPPORTED = "Validation"
 
 /** [ViewWriteEntity.lastError]가 이 값이면 처리기가 이 쓰기를 보내는 중이다(노션 값을 읽고 쓰는 동안). 이때 같은 속성을 또 바꾸면 기준값을 이어받지 않는다. */
 const val VIEW_WRITE_SENDING = "Sending"
+const val VIEW_WRITE_CREATE_UNCERTAIN = "CreateUncertain"
 
 /** [ViewDao.editPendingCreate]의 결과: 고를 새 항목이 없다 / 이미 보내는 중이라 못 바꿨다 / 바꿨다. */
 enum class PendingEdit { NONE, SENDING, EDITED }
@@ -278,7 +279,7 @@ abstract class ViewDao {
     @Transaction
     open suspend fun editPendingCreate(viewId: String, pick: (ViewWriteEntity) -> Boolean, edit: (ViewWriteEntity) -> String?): PendingEdit {
         val write = pendingCreates(viewId).firstOrNull(pick) ?: return PendingEdit.NONE
-        if (write.lastError == VIEW_WRITE_SENDING) return PendingEdit.SENDING
+        if (write.lastError == VIEW_WRITE_SENDING || write.lastError == VIEW_WRITE_CREATE_UNCERTAIN) return PendingEdit.SENDING
         val value = edit(write)
         if (value == null) deleteWriteById(write.id) else updateWriteValue(write.id, value)
         return PendingEdit.EDITED
@@ -309,6 +310,12 @@ abstract class ViewDao {
     /** 실패를 적되 시도 횟수는 세지 않는다(연결·속도 제한·인증처럼 이 쓰기 탓이 아닌 오류). */
     @Query("UPDATE view_writes SET lastError = :error WHERE id = :id")
     abstract suspend fun markWriteError(id: Long, error: String)
+
+    @Query("DELETE FROM view_writes WHERE pageId = :pageId AND propType = '$VIEW_WRITE_CREATE' AND lastError = '$VIEW_WRITE_CREATE_UNCERTAIN'")
+    abstract suspend fun discardUncertainCreate(pageId: String)
+
+    @Query("UPDATE view_writes SET lastError = NULL WHERE pageId = :pageId AND propType = '$VIEW_WRITE_CREATE' AND lastError = '$VIEW_WRITE_CREATE_UNCERTAIN'")
+    abstract suspend fun retryUncertainCreate(pageId: String)
 
     @Query("SELECT COUNT(*) FROM view_writes WHERE viewId = :viewId")
     abstract suspend fun pendingWrites(viewId: String): Int

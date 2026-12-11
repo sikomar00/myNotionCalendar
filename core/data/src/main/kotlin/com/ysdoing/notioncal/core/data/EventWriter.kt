@@ -178,4 +178,11 @@ class ConflictRepository @Inject constructor(private val db: NotionCalDatabase) 
     val pendingCount: Flow<Int> = db.outboxDao().observeCount()
 
     suspend fun markAllSeen() = db.conflictDao().markAllSeen()
+
+    suspend fun resolveUncertainCreate(issue: ConflictEntity, retry: Boolean) {
+        db.withTransaction {
+            if (retry) db.viewDao().retryUncertainCreate(issue.pageId) else db.viewDao().discardUncertainCreate(issue.pageId)
+            db.conflictDao().markSeen(issue.id)
+        }
+    }
 }

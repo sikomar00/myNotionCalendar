@@ -171,6 +171,7 @@ class LayoutWidget : GlanceAppWidget() {
         val initialDrawn = drawnBoards(initialLayout, initialConfig.lastTab, initialBoards)
         val initialCoverVersion = deps.covers().version.value // 읽기 전에 정해 그 사이에 받아진 표지가 다시 읽히게 한다
         val initialCovers = CoverSession.load(deps, initialDrawn)
+        ViewStaleness.schedule(context)
         provideContent {
             val config by remember { deps.widgetConfigs().observe(appWidgetId) }.collectAsState(initialConfig)
             val layout = remember(config.layoutJson) { WidgetLayout.parse(config.layoutJson) }
@@ -181,6 +182,8 @@ class LayoutWidget : GlanceAppWidget() {
             val calendar = CalendarSession.info(deps, initialCalendar, config, layout.needsCalendarInfo(boards))
             val covers = CoverSession.covers(deps, initialCovers, initialCoverVersion, initialDrawn, drawnBoards(layout, config.lastTab, boards))
             widgetToday() // 자정에 살아 있는 세션도 다시 그리게 오늘을 구독한다(그릴 때 지금 시각으로 오늘을 계산)
+            val staleTick by ViewStaleness.ticks.collectAsState()
+            remember(staleTick) { staleTick }
             LayoutWidgetContent(LayoutWidgetState(config, layout, boards, System.currentTimeMillis(), settings.weekStart, calendar, covers), fontScale ?: SystemFontScale.current(context))
         }
     }
